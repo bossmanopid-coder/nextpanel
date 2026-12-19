@@ -4,162 +4,339 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NextPanel: find your next manhwa</title>
-<meta name="description" content="Tell NextPanel the manhwa you loved and get 5 picks you'll actually like, with legal places to read them and a free reading tracker.">
+<meta name="description" content="Find your next manhwa. Browse trending and top-rated manhwa by genre, get picks based on what you like, see where to read legally, and track your chapters.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0c0a14;--card:#17132a;--ink:#f3f0ff;--dim:#a79fc4;--acc:#ff3d6e;--sup:#7b5cff}
+:root{color-scheme:dark;--bg:#09090f;--s1:#12121c;--s2:#1c1c2b;--line:#2a2a3d;--ink:#f5f4ff;--dim:#9d9bb8;--acc:#ff2e63;--cy:#2de2e6;--ok:#22c55e}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 a{color:inherit}
-header{background:linear-gradient(160deg,#2a1450,#0c0a14 70%);padding:40px 16px 28px}
-.wrap{max-width:1100px;margin:0 auto}
-h1{font:400 clamp(40px,8vw,72px)/1 Anton,Impact,sans-serif;margin:0 0 8px;letter-spacing:.5px}
-h1 b{color:var(--acc);font-weight:400}
-.lead{color:var(--dim);margin:0 0 22px;max-width:60ch}
-.box{background:var(--card);border-radius:16px;padding:18px;border:1px solid #2b2448}
-label{font-weight:600;display:block;margin-bottom:8px}
-.row{display:flex;gap:10px;flex-wrap:wrap}
-input{flex:1 1 220px;font:16px Inter,sans-serif;padding:12px 14px;border-radius:10px;border:1px solid #3a3260;background:#0f0c1c;color:var(--ink);min-height:44px}
-button{font:600 16px Inter,sans-serif;min-height:44px;padding:10px 18px;border-radius:10px;border:0;background:var(--acc);color:#fff;cursor:pointer}
-button.ghost{background:#2b2448}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--sup);outline-offset:2px}
-button:disabled{opacity:.5;cursor:default}
-#sugg{list-style:none;margin:8px 0 0;padding:0}
-#sugg li button{width:100%;text-align:left;background:#0f0c1c;border:1px solid #2b2448;margin-top:6px;font-weight:400}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.chip{background:var(--sup);border-radius:999px;padding:6px 6px 6px 14px;display:flex;align-items:center;gap:6px;font-weight:600}
-.chip button{min-height:32px;padding:2px 10px;background:#0006}
-main{padding:24px 16px 60px}
-h2{font:400 32px/1.1 Anton,Impact,sans-serif;margin:28px 0 14px;letter-spacing:.5px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
-.pick{background:var(--card);border-radius:16px;overflow:hidden;display:grid;grid-template-columns:110px minmax(0,1fr);border:1px solid #2b2448}
-.pick img{width:110px;height:100%;min-height:160px;object-fit:cover;background:#2b2448}
-.pick .in{padding:12px 14px}
-.pick h3{margin:0 0 4px;font-size:17px;line-height:1.25}
-.meta{color:var(--dim);font-size:13px}
-.why{font-size:13px;color:#ffc2d1;margin:6px 0}
-.desc{font-size:14px;color:#d6d0ec;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;margin:6px 0}
-.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.acts a,.acts button{font-size:14px;min-height:36px;padding:6px 12px;border-radius:8px;text-decoration:none;background:#2b2448;display:inline-flex;align-items:center}
-.acts .legal{background:#1e7a4f}
-.status{color:var(--dim);margin:14px 0 0;min-height:1.5em}
-table{width:100%;border-collapse:collapse}
-td,th{padding:10px 8px;border-bottom:1px solid #2b2448;text-align:left}
-td.n{white-space:nowrap}
-td.n button{min-height:36px;padding:4px 12px;background:#2b2448}
+button{font:600 15px Inter,sans-serif;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 16px;cursor:pointer}
+button:hover{border-color:#4a4a66}
+button.p{background:var(--acc);border-color:var(--acc)}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+input,select{font:16px Inter,sans-serif;color:var(--ink);background:var(--s1);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 14px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 16px}
+h1,h2,.logo{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-spacing:.5px;line-height:1.02;margin:0}
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:#09090fe6;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:10px}
+.logo{font-size:30px;text-decoration:none}.logo b{color:var(--acc);font-weight:400}
+nav{display:flex;gap:6px}
+nav a{padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:600;color:var(--dim)}
+nav a[aria-current]{color:var(--ink);background:var(--s2)}
+.find{position:relative;flex:1 1 240px;max-width:420px;margin-left:auto}
+.find input{width:100%}
+#hits{position:absolute;inset:100% 0 auto;margin-top:6px;background:var(--s1);border:1px solid var(--line);border-radius:12px;overflow:hidden;max-height:70vh;overflow-y:auto}
+#hits:empty{display:none}
+#hits button{display:flex;gap:10px;align-items:center;width:100%;border:0;border-radius:0;background:none;text-align:left;font-weight:500;padding:8px 10px}
+#hits button:hover,#hits button:focus-visible{background:var(--s2)}
+#hits img{width:36px;height:52px;object-fit:cover;border-radius:4px;background:var(--s2)}
+/* hero */
+.hero{position:relative;min-height:min(58vh,520px);display:flex;align-items:flex-end;background:#151020 center/cover no-repeat}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg) 4%,#09090fb0 45%,#09090f30)}
+.hero .wrap{position:relative;z-index:1;padding-block:40px;width:100%}
+.hero small{color:var(--cy);font-weight:700}
+.hero h1{font-size:clamp(44px,8vw,88px);max-width:14ch;margin:6px 0 10px}
+.hero p{max-width:60ch;color:#dcdaf0;margin:0 0 16px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.row-btns{display:flex;gap:10px;flex-wrap:wrap}
+/* sections */
+section{margin:34px 0}
+.sh{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+h2{font-size:clamp(30px,4vw,40px)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.chips button{flex:none;border-radius:999px;min-height:40px;padding:6px 16px}
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(132px,16vw,180px);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;scrollbar-width:thin}
+.rail>*{scroll-snap-align:start}
+.arrows{display:flex;gap:6px}.arrows button{width:44px;padding:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,160px),1fr));gap:16px}
+.card{all:unset;cursor:pointer;display:block;border-radius:12px}
+.card .cv{position:relative;aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:var(--s2)}
+.card img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s}
+.card:hover img{transform:scale(1.05)}
+.card .sc{position:absolute;top:8px;left:8px;background:#000c;font-size:12px;font-weight:800;padding:3px 8px;border-radius:6px}
+.card .st{position:absolute;top:8px;right:8px;background:var(--acc);font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px}
+.card .t{font-weight:700;font-size:14px;line-height:1.3;margin-top:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .m{font-size:12px;color:var(--dim)}
+.card .why{font-size:12px;color:#ff9ab3}
 .empty{color:var(--dim)}
-footer{color:var(--dim);font-size:13px;padding:24px 16px;text-align:center}
-@media(prefers-reduced-motion:no-preference){.pick{animation:up .35s ease both}@keyframes up{from{opacity:0;transform:translateY(8px)}}}
+.more{display:flex;justify-content:center;margin-top:20px}
+/* detail */
+dialog{width:min(1000px,100%);max-height:100dvh;margin:auto;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#000b}
+@media(max-width:700px){dialog{border-radius:0;height:100dvh}}
+.dban{height:220px;background:#1b1430 center/cover;position:relative}
+.dban::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg),transparent 70%)}
+.x{position:absolute;top:12px;right:12px;z-index:2;width:44px;padding:0;background:#000a;font-size:22px}
+.dhead{display:grid;grid-template-columns:clamp(110px,22vw,200px) minmax(0,1fr);gap:20px;padding:0 20px;margin-top:-110px;position:relative;z-index:1}
+.dhead img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:12px;box-shadow:0 10px 40px #000a;background:var(--s2)}
+.dhead h1{font-size:clamp(34px,5vw,56px);margin-top:96px}
+.native{color:var(--dim);font-size:14px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0}
+.stats div b{display:block;font-size:22px}.stats div span{font-size:12px;color:var(--dim)}
+.dbody{padding:16px 20px 28px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.read{display:flex;gap:8px;flex-wrap:wrap}
+.read a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;background:var(--cy);color:#04151a;font-weight:800;text-decoration:none}
+.step{display:inline-flex;align-items:center;gap:8px;background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:0 4px}
+.step button{width:40px;min-height:40px;padding:0;border:0;background:none;font-size:20px}
+.step input{width:72px;text-align:center;border:0;background:none;padding:0}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tags button{min-height:34px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:500}
+.desc{color:#dcdaf0;max-width:75ch}
+@media(max-width:560px){.dhead{grid-template-columns:110px minmax(0,1fr);gap:14px}.dhead h1{margin-top:118px;font-size:32px}.dban{height:180px}}
+/* library */
+.ltabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.seeds{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.seeds span{background:var(--s2);border-radius:999px;padding:6px 14px;font-size:14px}
+footer{color:var(--dim);font-size:13px;text-align:center;padding:40px 16px}
+.skel{aspect-ratio:2/3;border-radius:12px;background:linear-gradient(90deg,var(--s1),var(--s2),var(--s1));background-size:200% 100%}
+@media(prefers-reduced-motion:no-preference){.skel{animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}}
+[hidden]{display:none!important}
+@media(max-width:600px){.top{position:static}}
 </style>
 </head>
 <body>
-<header><div class="wrap">
-  <h1>Next<b>Panel</b></h1>
-  <p class="lead">Tell it the manhwa you loved. Get 5 picks you'll actually like, where to read them legally, and a tracker so you never lose your chapter.</p>
-  <div class="box">
-    <label for="q">Add manhwa you loved (up to 5)</label>
-    <form id="f" class="row"><input id="q" autocomplete="off" placeholder="e.g. Solo Leveling, Omniscient Reader"><button id="find" type="button" disabled>Find my next read</button></form>
-    <ul id="sugg"></ul>
-    <div id="seeds" class="chips"></div>
-    <p id="st" class="status" role="status"></p>
-  </div>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#discover">Next<b>Panel</b></a>
+  <nav aria-label="Main"><a href="#discover">Discover</a><a href="#for-you">For you</a><a href="#library">Library</a></nav>
+  <div class="find"><input id="q" type="search" placeholder="Search manhwa…" aria-label="Search manhwa" autocomplete="off"><div id="hits"></div></div>
 </div></header>
-<main><div class="wrap">
-  <section id="res" hidden><h2>Your next reads</h2><div id="picks" class="grid"></div>
-    <div class="acts" style="margin-top:14px"><button id="more" class="ghost" type="button">Show 5 more</button></div></section>
-  <section><h2>My reading list</h2><div id="list"></div></section>
-</div></main>
-<footer>Data from <a href="https://anilist.co">AniList</a>. NextPanel only links to official reading sites.</footer>
+
+<main>
+  <div id="v-discover">
+    <div class="hero" id="hero"><div class="wrap"><small>Trending now</small><h1>Find your next manhwa</h1><p>Loading what everyone's reading…</p></div></div>
+    <div class="wrap">
+      <section><div class="chips" id="genres" aria-label="Genres"></div></section>
+      <section id="g-sec" hidden><div class="sh"><h2 id="g-title"></h2>
+        <select id="g-sort" aria-label="Sort"><option value="POPULARITY_DESC">Most popular</option><option value="SCORE_DESC">Top rated</option><option value="TRENDING_DESC">Trending</option><option value="START_DATE_DESC">Newest</option></select></div>
+        <div class="grid" id="g-grid"></div><div class="more"><button id="g-more">Load more</button></div></section>
+      <div id="rails"></div>
+    </div>
+  </div>
+
+  <div id="v-for-you" class="wrap" hidden>
+    <section><div class="sh"><h2>Picked for you</h2><button id="fy-go" class="p">Refresh picks</button></div>
+      <p class="empty" id="fy-hint">Like a few manhwa (open one and hit Like) or add some below, and NextPanel finds what to read next. Things you dislike are kept out.</p>
+      <div class="find" style="margin:0;max-width:420px"><input id="fy-q" type="search" placeholder="Add a manhwa you loved…" aria-label="Add a manhwa you loved" autocomplete="off"><div id="fy-hits" class="hitsbox"></div></div>
+      <div class="seeds" id="fy-seeds"></div>
+      <div class="grid" id="fy-grid"></div><div class="more"><button id="fy-more" hidden>Show more</button></div></section>
+  </div>
+
+  <div id="v-library" class="wrap" hidden>
+    <section><div class="sh"><h2>Your library</h2></div>
+      <div class="ltabs" id="ltabs"></div><div class="grid" id="l-grid"></div></section>
+  </div>
+</main>
+
+<dialog id="dlg" aria-label="Manhwa details"><div id="det"></div></dialog>
+<footer>Data from <a href="https://anilist.co">AniList</a>. NextPanel only links to official reading sites. Your library is saved in this browser.</footer>
+
 <script>
 {
 const API='https://graphql.anilist.co';
-// Official publishers only, in the order we show them (Webtoon and Tapas first).
-const LEGAL=['webtoon','tapas','tappytoon','manta','lezhin','pocket comics','kakao','piccoma','comikey','bomtoon','toomics','ridi','yen press','ize press','inkr','azuki','globalcomix','mangaplaza','honeytoon'];
-// Korean-language sites (Naver, Kakao, Ridi) go last: most readers here want English.
-const rankL=l=>{const t=l.site.toLowerCase(),i=LEGAL.findIndex(s=>t.includes(s));return i<0?99:/naver|kakao|ridi|bomtoon/.test(t)?50+i:i};
-const F='id isAdult countryOfOrigin title{english romaji} coverImage{large} genres averageScore chapters status description(asHtml:false) siteUrl externalLinks{site url}';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const name=m=>m.title.english||m.title.romaji;
-let seeds=[],ranked=[],shown=0;
-const load=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch{return[]}};
-const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let list=load('np-list');
+const CARD='id isAdult countryOfOrigin title{english romaji} coverImage{large color} bannerImage genres averageScore chapters status description(asHtml:false)';
+const BASE='type:MANGA,countryOfOrigin:"KR",isAdult:false';
+const GENRES=['Action','Fantasy','Romance','Drama','Comedy','Adventure','Supernatural','Psychological','Mystery','Thriller','Horror','Slice of Life','Sports','Sci-Fi'];
+const TAGS=['Reincarnation','Isekai','Martial Arts','Revenge','Villainess','Time Manipulation','Video Games','Cultivation'];
+// Official publishers only, in the order we show them (Webtoon and Tapas first). Korean-language sites go last.
+const LEGAL=['webtoon','tapas','tappytoon','manta','lezhin','pocket comics','kakao','piccoma','comikey','bomtoon','toomics','ridi','yen press','ize press','inkr','azuki','globalcomix','mangaplaza','honeytoon'];
+const rankL=l=>{const t=l.site.toLowerCase(),i=LEGAL.findIndex(s=>t.includes(s));return i<0?99:/naver|kakao|ridi|bomtoon/.test(t)?50+i:i};
+const cache={};
 
 async function gql(query,variables){
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query,variables})});
   if(!r.ok)throw new Error('AniList '+r.status);
   const j=await r.json();if(j.errors)throw new Error(j.errors[0].message);return j.data;
 }
+const keep=ms=>ms.filter(m=>m&&!m.isAdult&&m.countryOfOrigin==='KR').map(m=>(cache[m.id]=Object.assign(cache[m.id]||{},m)));
 
-let t;
-$('q').addEventListener('input',()=>{clearTimeout(t);const s=$('q').value.trim();if(s.length<2){$('sugg').innerHTML='';return}
-  t=setTimeout(async()=>{try{
-    const d=await gql(`query($s:String){Page(perPage:6){media(search:$s,type:MANGA,countryOfOrigin:"KR",isAdult:false){id title{english romaji} genres}}}`,{s});
-    $('sugg').innerHTML=d.Page.media.map(m=>`<li><button type="button" data-id="${m.id}" data-n="${esc(name(m))}">${esc(name(m))}</button></li>`).join('')||'<li class="empty">No manhwa found with that name.</li>';
-  }catch(e){$('st').textContent='Search failed. Check your connection and try again.'}},300)});
-$('f').addEventListener('submit',e=>e.preventDefault());
-$('sugg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||seeds.length>=5||seeds.some(s=>s.id==b.dataset.id))return;
-  seeds.push({id:+b.dataset.id,n:b.dataset.n});$('q').value='';$('sugg').innerHTML='';drawSeeds()});
-$('seeds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;seeds=seeds.filter(s=>s.id!=b.dataset.id);drawSeeds()});
-function drawSeeds(){$('seeds').innerHTML=seeds.map(s=>`<span class="chip">${esc(s.n)}<button type="button" data-id="${s.id}" aria-label="Remove ${esc(s.n)}">×</button></span>`).join('');$('find').disabled=!seeds.length}
+/* ---------- library (localStorage) ---------- */
+let lib={};
+try{lib=JSON.parse(localStorage.getItem('np-lib'))||{};
+  for(const x of JSON.parse(localStorage.getItem('np-list'))||[])lib[x.id]??={id:x.id,n:x.n,mark:true,ch:x.ch||0};// old reading list
+}catch{}
+const saveLib=()=>{try{localStorage.setItem('np-lib',JSON.stringify(lib))}catch{}};
+const ent=m=>lib[m.id]??={id:m.id,n:name(m),cover:m.coverImage?.large,like:0,want:false,mark:false,ch:0};
+function setLib(m,patch){const e=ent(m);Object.assign(e,patch,{n:name(m),cover:m.coverImage?.large,t:Date.now()});
+  if(!e.like&&!e.want&&!e.mark)delete lib[m.id];saveLib()}
 
-// Rank: titles recommended by several of your picks, by many readers, sharing your genres, rise to the top.
-function rank(recSets,seedGenres){
-  const pool={},skip=new Set([...seeds.map(s=>s.id),...list.map(x=>x.id)]);
-  recSets.forEach(({from,nodes})=>nodes.forEach(({rating,mediaRecommendation:m})=>{
-    if(!m||m.isAdult||m.countryOfOrigin!=='KR'||skip.has(m.id))return;
-    const p=pool[m.id]??={m,s:0,from:new Set()};p.s+=1+Math.log1p(Math.max(rating,0));p.from.add(from)}));
-  return Object.values(pool).map(p=>{const g=p.m.genres.filter(x=>seedGenres.has(x)).length;p.s+=g*.3+(p.m.averageScore||60)/50;return p}).sort((a,b)=>b.s-a.s);
+/* ---------- cards ---------- */
+const stLabel=s=>({RELEASING:'Ongoing',FINISHED:'Completed',HIATUS:'Hiatus',NOT_YET_RELEASED:'Soon',CANCELLED:'Cancelled'}[s]||'');
+function card(m,why){const e=lib[m.id];
+  return `<button class="card" data-id="${m.id}"><div class="cv"><img loading="lazy" alt="" src="${esc(m.coverImage?.large)}">
+  ${m.averageScore?`<span class="sc">★ ${(m.averageScore/10).toFixed(1)}</span>`:''}${e?.mark?'<span class="st">Reading</span>':e?.want?'<span class="st">Want</span>':''}</div>
+  <div class="t">${esc(name(m))}</div><div class="m">${esc((m.genres||[]).slice(0,2).join(' · '))}${m.chapters?` · ${m.chapters} ch`:''}</div>${why?`<div class="why">${esc(why)}</div>`:''}</button>`}
+const skels=n=>Array.from({length:n},()=>'<div class="skel"></div>').join('');
+document.addEventListener('click',e=>{const c=e.target.closest('.card');if(c)open(+c.dataset.id)});
+
+/* ---------- discover ---------- */
+const RAILS=[['Trending now','TRENDING_DESC',''],['All-time greats','SCORE_DESC',',popularity_greater:20000'],['Most popular','POPULARITY_DESC',''],['Ongoing and hot','TRENDING_DESC',',status:RELEASING'],['Completed: binge it all','POPULARITY_DESC',',status:FINISHED']];
+$('genres').innerHTML=[...GENRES.map(g=>`<button data-g="${g}">${g}</button>`),...TAGS.map(t=>`<button data-t="${t}">${t}</button>`)].join('');
+$('rails').innerHTML=RAILS.map(([t],i)=>`<section><div class="sh"><h2>${t}</h2><div class="arrows"><button data-r="${i}" data-d="-1" aria-label="Scroll left">‹</button><button data-r="${i}" data-d="1" aria-label="Scroll right">›</button></div></div><div class="rail" id="r${i}">${skels(8)}</div></section>`).join('');
+$('rails').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=$('r'+b.dataset.r);r.scrollBy({left:b.dataset.d*r.clientWidth*.9,behavior:'smooth'})});
+async function loadDiscover(){
+  try{
+    const q=RAILS.map(([,s,x],i)=>`r${i}:Page(perPage:20){media(${BASE},sort:${s}${x}){${CARD}}}`).join(' ');
+    const d=await gql(`{${q}}`);
+    RAILS.forEach((_,i)=>{$('r'+i).innerHTML=keep(d['r'+i].media).map(m=>card(m)).join('')});
+    const f=keep(d.r0.media).find(m=>m.bannerImage)||d.r0.media[0];
+    $('hero').style.backgroundImage=`url("${encodeURI(f.bannerImage||f.coverImage.large)}")`;
+    $('hero').querySelector('.wrap').innerHTML=`<small>Trending now</small><h1>${esc(name(f))}</h1><p>${esc(clean(f.description))}</p>
+      <div class="row-btns"><button class="p" data-open="${f.id}">See details</button><button onclick="location.hash='for-you'">Get my picks</button></div>`;
+  }catch(e){$('rails').insertAdjacentHTML('afterbegin','<p class="empty">Couldn\'t reach the manhwa database. Refresh in a minute.</p>')}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)open(+b.dataset.open)});
+
+let gState={};
+$('genres').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  const same=b.classList.contains('on');$('genres').querySelectorAll('.on').forEach(x=>x.classList.remove('on'));
+  if(same){$('g-sec').hidden=true;$('rails').hidden=false;return}
+  b.classList.add('on');gState={g:b.dataset.g,t:b.dataset.t,page:1};$('g-title').textContent=b.textContent;$('g-sec').hidden=false;$('rails').hidden=true;$('g-grid').innerHTML='';loadGenre()});
+$('g-sort').addEventListener('change',()=>{gState.page=1;$('g-grid').innerHTML='';loadGenre()});
+$('g-more').addEventListener('click',()=>{gState.page++;loadGenre()});
+async function loadGenre(){
+  $('g-more').disabled=true;$('g-grid').insertAdjacentHTML('beforeend',`<div class="skel" id="gsk"></div>`);
+  try{const f=gState.g?'genre:$x':'tag:$x';
+    const d=await gql(`query($x:String,$p:Int){Page(page:$p,perPage:30){pageInfo{hasNextPage} media(${BASE},${f},sort:${$('g-sort').value}){${CARD}}}}`,{x:gState.g||gState.t,p:gState.page});
+    $('gsk')?.remove();$('g-grid').insertAdjacentHTML('beforeend',keep(d.Page.media).map(m=>card(m)).join('')||'<p class="empty">Nothing here yet.</p>');
+    $('g-more').hidden=!d.Page.pageInfo.hasNextPage;
+  }catch(e){$('gsk')?.remove();$('g-grid').insertAdjacentHTML('beforeend','<p class="empty">Couldn\'t load. Try again.</p>')}
+  $('g-more').disabled=false;
 }
 
-$('find').addEventListener('click',async()=>{
-  $('find').disabled=true;$('st').textContent='Finding your next reads…';
-  try{
-    const recSets=[],seedGenres=new Set();
-    for(const s of seeds){
-      const d=await gql(`query($id:Int){Media(id:$id){genres recommendations(sort:RATING_DESC,perPage:50){nodes{rating mediaRecommendation{${F}}}}}}`,{id:s.id});
-      d.Media.genres.forEach(g=>seedGenres.add(g));recSets.push({from:s.n,nodes:d.Media.recommendations.nodes});
-    }
-    ranked=rank(recSets,seedGenres);
-    {// always top up with popular manhwa in your genres, so there's plenty to scroll
-      const d=await gql(`query($g:[String]){Page(perPage:50){media(type:MANGA,countryOfOrigin:"KR",isAdult:false,genre_in:$g,sort:POPULARITY_DESC){${F}}}}`,{g:[...seedGenres].slice(0,3)});
-      const have=new Set([...ranked.map(p=>p.m.id),...seeds.map(s=>s.id),...list.map(x=>x.id)]);
-      d.Page.media.filter(m=>!have.has(m.id)).forEach(m=>ranked.push({m,s:0,from:new Set()}));
-    }
-    shown=0;$('picks').innerHTML='';showMore();$('res').hidden=false;$('st').textContent='';
-    $('res').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
-  }catch(e){$('st').textContent='Something went wrong talking to AniList. Wait a minute and try again.'}
-  $('find').disabled=!seeds.length;
+/* ---------- search ---------- */
+function searchBox(inp,box,pick){let t;
+  inp.addEventListener('input',()=>{clearTimeout(t);const s=inp.value.trim();if(s.length<2){box.innerHTML='';return}
+    t=setTimeout(async()=>{try{const d=await gql(`query($s:String){Page(perPage:8){media(search:$s,${BASE}){${CARD}}}}`,{s});
+      box.innerHTML=keep(d.Page.media).map(m=>`<button data-h="${m.id}"><img alt="" src="${esc(m.coverImage.large)}"><span>${esc(name(m))}<br><small class="m">${esc(m.genres.slice(0,2).join(' · '))}</small></span></button>`).join('')||'<p class="empty" style="padding:10px">No manhwa found.</p>';
+    }catch{box.innerHTML='<p class="empty" style="padding:10px">Search failed. Try again.</p>'}},300)});
+  box.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;inp.value='';box.innerHTML='';pick(cache[b.dataset.h])});
+  inp.addEventListener('keydown',e=>{if(e.key==='Escape')box.innerHTML=''});
+}
+searchBox($('q'),$('hits'),m=>open(m.id));
+document.addEventListener('click',e=>{if(!e.target.closest('.find'))document.querySelectorAll('#hits,#fy-hits').forEach(b=>b.innerHTML='')});
+
+/* ---------- detail ---------- */
+const clean=s=>(s||'').replace(/<[^>]*>/g,' ').replace(/\(Source:.*?\)/i,'').replace(/\s+/g,' ').trim();
+let cur=null;
+async function open(id){
+  const m=cache[id];$('det').innerHTML=`<button class="x" id="dx" aria-label="Close">×</button><div class="dban"></div><div class="dbody"><div class="skel" style="max-width:200px"></div></div>`;
+  if(!$('dlg').open)$('dlg').showModal();
+  if(m)drawDetail(m,null);
+  try{const d=await gql(`query($id:Int){Media(id:$id){${CARD} siteUrl title{native} startDate{year} favourites popularity externalLinks{site url} tags{name rank isMediaSpoiler}
+      recommendations(sort:RATING_DESC,perPage:18){nodes{mediaRecommendation{${CARD}}}}}}`,{id});
+    const full=Object.assign(cache[id]||{},d.Media);cache[id]=full;
+    drawDetail(full,keep(d.Media.recommendations.nodes.map(n=>n.mediaRecommendation)));
+  }catch(e){if(!m)$('det').querySelector('.dbody').innerHTML='<p class="empty">Couldn\'t load this one. Try again.</p>'}
+}
+function drawDetail(m,recs){cur=m;const e=lib[m.id]||{};
+  const legal=(m.externalLinks||[]).filter((l,i,a)=>rankL(l)<99&&a.findIndex(x=>x.site===l.site)===i).sort((a,b)=>rankL(a)-rankL(b));
+  const tags=(m.tags||[]).filter(t=>!t.isMediaSpoiler&&t.rank>=60).slice(0,8);
+  $('det').innerHTML=`<button class="x" id="dx" aria-label="Close">×</button>
+  <div class="dban" style="${m.bannerImage?`background-image:url('${encodeURI(m.bannerImage)}')`:''}"></div>
+  <div class="dhead"><img alt="${esc(name(m))} cover" src="${esc(m.coverImage?.large)}"><div><h1>${esc(name(m))}</h1>
+    ${m.title?.native?`<div class="native">${esc(m.title.native)}${m.startDate?.year?` · ${m.startDate.year}`:''}</div>`:''}
+    <div class="stats">${m.averageScore?`<div><b>★ ${(m.averageScore/10).toFixed(1)}</b><span>score</span></div>`:''}
+      ${m.chapters?`<div><b>${m.chapters}</b><span>chapters</span></div>`:''}<div><b>${esc(stLabel(m.status)||'?')}</b><span>status</span></div>
+      ${m.favourites?`<div><b>${m.favourites.toLocaleString()}</b><span>fans</span></div>`:''}</div></div></div>
+  <div class="dbody">
+    <div class="read">${legal.length?legal.slice(0,4).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">Read on ${esc(l.site)}</a>`).join(''):
+      `<a href="https://www.webtoons.com/en/search?keyword=${encodeURIComponent(name(m))}" target="_blank" rel="noopener">Search Webtoon</a><a href="https://tapas.io/search?q=${encodeURIComponent(name(m))}" target="_blank" rel="noopener">Search Tapas</a>`}</div>
+    <div class="acts">
+      <button data-a="like" class="${e.like===1?'on':''}" aria-pressed="${e.like===1}">♥ Like</button>
+      <button data-a="dislike" class="${e.like===-1?'on':''}" aria-pressed="${e.like===-1}">✕ Not for me</button>
+      <button data-a="want" class="${e.want?'on':''}" aria-pressed="${!!e.want}">${e.want?'✓ Want to read':'+ Want to read'}</button>
+      <button data-a="mark" class="${e.mark?'on':''}" aria-pressed="${!!e.mark}">${e.mark?'✓ Bookmarked':'Bookmark'}</button>
+      ${e.mark?`<span class="step"><button data-a="ch-" aria-label="Previous chapter">−</button><label>Ch <input id="chin" inputmode="numeric" value="${e.ch||0}" aria-label="Chapter you're on"></label><button data-a="ch+" aria-label="Next chapter">+</button></span>`:''}
+      <button data-a="share">Copy link</button>
+    </div>
+    <div class="tags">${(m.genres||[]).map(g=>`<button data-gg="${esc(g)}">${esc(g)}</button>`).join('')}${tags.map(t=>`<button data-tt="${esc(t.name)}">${esc(t.name)}</button>`).join('')}</div>
+    <p class="desc">${esc(clean(m.description))||'No description yet.'}</p>
+    <section><div class="sh"><h2>More like this</h2></div><div class="rail">${recs?recs.map(r=>card(r)).join('')||'<p class="empty">No similar picks yet.</p>':skels(6)}</div></section>
+  </div>`;
+  history.replaceState(null,'',`#t-${m.id}`);
+}
+$('dlg').addEventListener('click',e=>{
+  if(e.target===$('dlg')||e.target.id==='dx'){$('dlg').close();return}
+  const g=e.target.closest('[data-gg],[data-tt]');if(g){$('dlg').close();location.hash='discover';const b=[...$('genres').children].find(x=>x.textContent===(g.dataset.gg||g.dataset.tt));
+    if(b&&!b.classList.contains('on'))b.click();else if(!b){gState={g:g.dataset.gg,t:g.dataset.tt,page:1};$('g-title').textContent=g.textContent;$('g-sec').hidden=false;$('rails').hidden=true;$('g-grid').innerHTML='';loadGenre()}
+    $('g-sec').scrollIntoView();return}
+  const b=e.target.closest('[data-a]');if(!b||!cur)return;const m=cur,en=lib[m.id]||{};
+  const a=b.dataset.a;
+  if(a==='like')setLib(m,{like:en.like===1?0:1});
+  if(a==='dislike')setLib(m,{like:en.like===-1?0:-1,want:false});
+  if(a==='want')setLib(m,{want:!en.want});
+  if(a==='mark')setLib(m,{mark:!en.mark,want:false});
+  if(a==='ch-'||a==='ch+')setLib(m,{ch:Math.max(0,(en.ch||0)+(a==='ch+'?1:-1))});
+  if(a==='share'){navigator.clipboard?.writeText(location.href).then(()=>b.textContent='Link copied',()=>b.textContent='Copy failed');return}
+  const recs=[...$('det').querySelectorAll('.rail .card')].map(c=>cache[c.dataset.id]);drawDetail(m,recs);refreshViews();
 });
+$('dlg').addEventListener('change',e=>{if(e.target.id==='chin'&&cur){setLib(cur,{ch:Math.max(0,parseInt(e.target.value)||0)});refreshViews()}});
+$('dlg').addEventListener('close',()=>{if(location.hash.startsWith('#t-'))history.replaceState(null,'',`#${view}`)});
 
-function card(p){const m=p.m,legal=(m.externalLinks||[]).filter((l,i,a)=>rankL(l)<99&&a.findIndex(x=>x.site===l.site)===i).sort((a,b)=>rankL(a)-rankL(b));
-  const why=p.from.size?`Because you liked ${[...p.from].map(esc).join(' and ')}`:'Popular in your genres';
-  const desc=esc((m.description||'').replace(/<[^>]*>/g,'').replace(/\(Source:.*?\)/i,''));
-  const added=list.some(x=>x.id===m.id);
-  return `<article class="pick"><img alt="" loading="lazy" src="${esc(m.coverImage.large)}"><div class="in">
-  <h3>${esc(name(m))}</h3><div class="meta">${esc(m.genres.slice(0,3).join(' · '))}${m.averageScore?` · ${m.averageScore}%`:''}${m.chapters?` · ${m.chapters} ch`:''} · ${esc((m.status||'').toLowerCase().replace('_',' '))}</div>
-  <div class="why">${why}</div><p class="desc">${desc}</p>
-  <div class="acts">${legal.length?legal.slice(0,3).map(l=>`<a class="legal" href="${esc(l.url)}" target="_blank" rel="noopener">Read on ${esc(l.site)}</a>`).join(''):`<a class="legal" href="https://www.webtoons.com/en/search?keyword=${encodeURIComponent(name(m))}" target="_blank" rel="noopener">Search Webtoon</a>`}
-  <a href="${esc(m.siteUrl)}" target="_blank" rel="noopener">Details</a>
-  <button type="button" data-add="${m.id}" ${added?'disabled':''}>${added?'On your list':'+ My list'}</button></div></div></article>`}
+/* ---------- for you ---------- */
+let extra=[],picks=[],shown=0;
+try{extra=JSON.parse(localStorage.getItem('np-seeds'))||[]}catch{}
+const seeds=()=>{const s=[...Object.values(lib).filter(x=>x.like===1).map(x=>({id:x.id,n:x.n})),...extra];return s.filter((x,i)=>s.findIndex(y=>y.id===x.id)===i).slice(-8)};
+function drawSeeds(){const s=seeds();$('fy-seeds').innerHTML=s.map(x=>`<span>${esc(x.n)}</span>`).join('');$('fy-hint').hidden=!!s.length}
+searchBox($('fy-q'),$('fy-hits'),m=>{if(!extra.some(x=>x.id===m.id))extra.push({id:m.id,n:name(m)});try{localStorage.setItem('np-seeds',JSON.stringify(extra))}catch{}drawSeeds();forYou()});
+$('fy-go').addEventListener('click',forYou);
+$('fy-more').addEventListener('click',()=>showPicks(12));
+async function forYou(){
+  const s=seeds();drawSeeds();if(!s.length){$('fy-grid').innerHTML='';return}
+  $('fy-grid').innerHTML=skels(12);$('fy-more').hidden=true;
+  try{
+    const q=s.map((x,i)=>`s${i}:Media(id:${+x.id}){genres recommendations(sort:RATING_DESC,perPage:40){nodes{rating mediaRecommendation{${CARD}}}}}`).join(' ');
+    const d=await gql(`{${q}}`);const pool={},genres={};
+    const skip=new Set([...s.map(x=>x.id),...Object.values(lib).filter(x=>x.like===-1||x.mark).map(x=>x.id)]);
+    s.forEach((x,i)=>{const md=d['s'+i];md.genres.forEach(g=>genres[g]=(genres[g]||0)+1);
+      keep(md.recommendations.nodes.map(n=>n.mediaRecommendation)).forEach((m,j)=>{if(skip.has(m.id))return;const r=md.recommendations.nodes.find(n=>n.mediaRecommendation?.id===m.id)?.rating||0;
+        const p=pool[m.id]??={m,s:0,from:[]};p.s+=1+Math.log1p(Math.max(r,0));p.from.push(x.n)})});
+    // titles recommended by several of your likes, by many readers, in your genres, rise to the top
+    picks=Object.values(pool).map(p=>{p.s+=p.m.genres.reduce((a,g)=>a+(genres[g]||0)*.15,0)+(p.m.averageScore||60)/50;return p}).sort((a,b)=>b.s-a.s);
+    $('fy-grid').innerHTML='';shown=0;showPicks(24);
+    if(!picks.length)$('fy-grid').innerHTML='<p class="empty">No picks yet. Add a couple more manhwa you loved.</p>';
+  }catch(e){$('fy-grid').innerHTML='<p class="empty">Couldn\'t reach the manhwa database. Try again in a minute.</p>'}
+}
+function showPicks(n){const nx=picks.slice(shown,shown+n);shown+=nx.length;
+  $('fy-grid').insertAdjacentHTML('beforeend',nx.map(p=>card(p.m,'Because you liked '+[...new Set(p.from)].slice(0,2).join(' & '))).join(''));$('fy-more').hidden=shown>=picks.length}
 
-function showMore(){const next=ranked.slice(shown,shown+5);shown+=next.length;
-  $('picks').insertAdjacentHTML('beforeend',next.map(card).join('')||'<p class="empty">No more picks. Add another manhwa you loved for fresh ones.</p>');
-  $('more').hidden=shown>=ranked.length}
-$('more').addEventListener('click',showMore);
-$('picks').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const p=ranked.find(p=>p.m.id==b.dataset.add);
-  list.unshift({id:p.m.id,n:name(p.m),url:p.m.siteUrl,ch:0});save('np-list',list);b.disabled=true;b.textContent='On your list';drawList()});
+/* ---------- library ---------- */
+const LT=[['mark','Bookmarked'],['want','Want to read'],['like','Liked'],['dislike','Not for me']];
+let lt='mark';
+function drawLib(){
+  const all=Object.values(lib).sort((a,b)=>(b.t||0)-(a.t||0));
+  const f={mark:x=>x.mark,want:x=>x.want,like:x=>x.like===1,dislike:x=>x.like===-1};
+  $('ltabs').innerHTML=LT.map(([k,l])=>`<button data-lt="${k}" class="${k===lt?'on':''}">${l} (${all.filter(f[k]).length})</button>`).join('');
+  const items=all.filter(f[lt]);
+  $('l-grid').innerHTML=items.map(x=>`<button class="card" data-id="${x.id}"><div class="cv"><img loading="lazy" alt="" src="${esc(x.cover)}">${x.mark?`<span class="st">Ch ${x.ch||0}</span>`:''}</div><div class="t">${esc(x.n)}</div></button>`).join('')
+    ||'<p class="empty">Nothing here yet. Open any manhwa and use the buttons under its read links.</p>';
+}
+$('ltabs').addEventListener('click',e=>{const b=e.target.closest('[data-lt]');if(b){lt=b.dataset.lt;drawLib()}});
+// library cards only have id/name/cover cached: seed the cache so the detail opens instantly
+for(const x of Object.values(lib))cache[x.id]??={id:x.id,title:{english:x.n},coverImage:{large:x.cover}};
+function refreshViews(){if(view==='library')drawLib();drawSeeds()}
 
-function drawList(){$('list').innerHTML=list.length?`<table><thead><tr><th>Title</th><th>Chapter</th><th></th></tr></thead><tbody>${list.map((x,i)=>`<tr><td><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.n)}</a></td>
-  <td class="n"><button type="button" data-i="${i}" data-d="-1" aria-label="One chapter back">−</button> <b>${x.ch}</b> <button type="button" data-i="${i}" data-d="1" aria-label="One chapter forward">+</button></td>
-  <td><button type="button" class="ghost" data-del="${i}" style="min-height:36px;padding:4px 12px">Remove</button></td></tr>`).join('')}</tbody></table>`
-  :'<p class="empty">Nothing yet. Hit "+ My list" on a pick and track your chapter here. It saves in this browser.</p>'}
-$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.del!=null)list.splice(+b.dataset.del,1);else list[+b.dataset.i].ch=Math.max(0,list[+b.dataset.i].ch+ +b.dataset.d);
-  save('np-list',list);drawList()});
-drawList();
+/* ---------- views ---------- */
+let view='discover',started={};
+function route(){
+  const h=location.hash.slice(1);
+  if(h.startsWith('t-')){open(+h.slice(2));if(started.discover)return}
+  view=['for-you','library'].includes(h)?h:'discover';
+  ['discover','for-you','library'].forEach(v=>$('v-'+v).hidden=v!==view);
+  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+view));
+  if(view==='discover'&&!started.discover){started.discover=1;loadDiscover()}
+  if(view==='for-you'&&!started.fy){started.fy=1;forYou()}
+  if(view==='library')drawLib();
+  if(!h.startsWith('t-')&&$('dlg').open)$('dlg').close();
+}
+addEventListener('hashchange',route);route();drawSeeds();
 }
 </script>
 </body>
