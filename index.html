@@ -183,8 +183,11 @@ body.enonly .card:not(.isen){display:none}
 const API='https://graphql.anilist.co';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const name=m=>m.title.english||m.title.romaji;
-const CARD='id isAdult countryOfOrigin title{english romaji} coverImage{large color} bannerImage genres averageScore chapters status description(asHtml:false) externalLinks{site url language}';
+// No official English title? Use the English alias readers know it by (AniList synonyms), before the romanized Korean.
+const ENW=/\b(the|of|a|an|my|i|to|in|is|and|you|your|who|with|for|from|on|at|be|was|me|his|her|it|by|sword|king|emperor|strongest|return|returns|returned|reborn|villainess|love|life|world|god|gods|hero|master|knight|duke|prince|princess|lady|star|store|shop|champion|fighter|feelings|only|can|see|back|has|dark|blood|demon|level|player|hunter|academy|legend|tower|after|how|when|why|this|that|not|no|all|one)\b/i;
+const enSyn=m=>(m.synonyms||[]).find(x=>/^[\x20-\x7E\u2018-\u201D\u2013\u2014\u2026]+$/.test(x)&&ENW.test(x)&&x!==m.title?.romaji);
+const name=m=>m.title.english||enSyn(m)||m.title.romaji;
+const CARD='id isAdult countryOfOrigin title{english romaji} synonyms coverImage{large color} bannerImage genres averageScore chapters status description(asHtml:false) externalLinks{site url language}';
 const BASE='type:MANGA,countryOfOrigin:"KR",isAdult:false';
 const GENRES=['Action','Fantasy','Romance','Drama','Comedy','Adventure','Supernatural','Psychological','Mystery','Thriller','Horror','Slice of Life','Sports','Sci-Fi'];
 const TAGS=['Reincarnation','Isekai','Martial Arts','Revenge','Villainess','Time Manipulation','Video Games','Cultivation'];
@@ -369,7 +372,7 @@ function drawDetail(m,recs){cur=m;const e=lib[m.id]||{};
   $('det').innerHTML=`<button class="x" id="dx" aria-label="Close">×</button>
   <div class="dban" style="${m.bannerImage?`background-image:url('${encodeURI(m.bannerImage)}')`:''}"></div>
   <div class="dhead"><img alt="${esc(name(m))} cover" src="${esc(m.coverImage?.large)}"><div><h1>${esc(name(m))}</h1>
-    ${m.title?.native?`<div class="native">${esc(m.title.native)}${m.startDate?.year?` · ${m.startDate.year}`:''}</div>`:''}
+    ${m.title?.native?`<div class="native">${m.title.romaji&&name(m)!==m.title.romaji?esc(m.title.romaji)+' · ':''}${esc(m.title.native)}${m.startDate?.year?` · ${m.startDate.year}`:''}</div>`:''}
     <div class="stats">${m.averageScore?`<div><b>★ ${(m.averageScore/10).toFixed(1)}</b><span>score</span></div>`:''}
       ${m.chapters?`<div><b>${m.chapters}</b><span>chapters</span></div>`:''}<div><b>${esc(stLabel(m.status)||'?')}</b><span>status</span></div>
       ${m.favourites?`<div><b>${m.favourites.toLocaleString()}</b><span>fans</span></div>`:''}</div></div></div>
