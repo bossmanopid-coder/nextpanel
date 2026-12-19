@@ -95,13 +95,28 @@ footer{color:var(--dim);font-size:13px;text-align:center;padding:40px 16px}
 .skel{aspect-ratio:2/3;border-radius:12px;background:linear-gradient(90deg,var(--s1),var(--s2),var(--s1));background-size:200% 100%}
 @media(prefers-reduced-motion:no-preference){.skel{animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}}
 [hidden]{display:none!important}
+.card .en{position:absolute;bottom:8px;left:8px;background:var(--cy);color:#04151a;font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px}
+body.enonly .card:not(.isen){display:none}
+.eng{display:inline-flex;align-items:center;gap:8px;font-weight:600;margin-top:10px;min-height:44px;cursor:pointer}.eng input{width:20px;height:20px;min-height:0;accent-color:var(--cy)}
+.sub{color:var(--dim);font-size:14px;margin:-8px 0 12px}
+.note{color:var(--dim);font-size:14px;margin:8px 0 0}
+.who{display:flex;align-items:center;gap:8px}.who img{width:36px;height:36px;border-radius:50%;object-fit:cover}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rank li{display:grid;grid-template-columns:64px 60px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.rank .n{font:400 44px/1 "Bebas Neue",Impact,sans-serif;color:var(--acc);text-align:center}
+.rank li:nth-child(-n+3) .n{color:var(--cy)}
+.rank img{width:60px;height:86px;object-fit:cover;border-radius:8px;background:var(--s2)}
+.rank .tt{font-weight:700;cursor:pointer}.rank .ctl{display:flex;gap:6px}.rank .ctl button{width:44px;padding:0}
+@media(max-width:560px){.rank li{grid-template-columns:40px 50px minmax(0,1fr);gap:10px}.rank .n{font-size:32px}.rank img{width:50px;height:72px}.rank .ctl{grid-column:1/-1;justify-content:flex-end}}
+.profile{display:flex;gap:16px;align-items:center;margin-bottom:18px;flex-wrap:wrap}.profile img{width:72px;height:72px;border-radius:50%;object-fit:cover;background:var(--s2)}
 @media(max-width:600px){.top{position:static}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
   <a class="logo" href="#discover">Next<b>Panel</b></a>
-  <nav aria-label="Main"><a href="#discover">Discover</a><a href="#for-you">For you</a><a href="#library">Library</a></nav>
+  <nav aria-label="Main"><a href="#discover">Discover</a><a href="#for-you">For you</a><a href="#library">Library</a><a href="#top">Top 20</a></nav>
+  <div id="who" class="who"></div>
   <div class="find"><input id="q" type="search" placeholder="Search manhwa…" aria-label="Search manhwa" autocomplete="off"><div id="hits"></div></div>
 </div></header>
 
@@ -109,7 +124,7 @@ footer{color:var(--dim);font-size:13px;text-align:center;padding:40px 16px}
   <div id="v-discover">
     <div class="hero" id="hero"><div class="wrap"><small>Trending now</small><h1>Find your next manhwa</h1><p>Loading what everyone's reading…</p></div></div>
     <div class="wrap">
-      <section><div class="chips" id="genres" aria-label="Genres"></div></section>
+      <section><div class="chips" id="genres" aria-label="Genres"></div><label class="eng"><input type="checkbox" id="enonly"> Only show manhwa with an official English release</label></section>
       <section id="g-sec" hidden><div class="sh"><h2 id="g-title"></h2>
         <select id="g-sort" aria-label="Sort"><option value="POPULARITY_DESC">Most popular</option><option value="SCORE_DESC">Top rated</option><option value="TRENDING_DESC">Trending</option><option value="START_DATE_DESC">Newest</option></select></div>
         <div class="grid" id="g-grid"></div><div class="more"><button id="g-more">Load more</button></div></section>
@@ -123,6 +138,10 @@ footer{color:var(--dim);font-size:13px;text-align:center;padding:40px 16px}
       <div class="find" style="margin:0;max-width:420px"><input id="fy-q" type="search" placeholder="Add a manhwa you loved…" aria-label="Add a manhwa you loved" autocomplete="off"><div id="fy-hits" class="hitsbox"></div></div>
       <div class="seeds" id="fy-seeds"></div>
       <div class="grid" id="fy-grid"></div><div class="more"><button id="fy-more" hidden>Show more</button></div></section>
+  </div>
+
+  <div id="v-top" class="wrap" hidden>
+    <section><div id="top-body"></div></section>
   </div>
 
   <div id="v-library" class="wrap" hidden>
@@ -140,7 +159,7 @@ const API='https://graphql.anilist.co';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const name=m=>m.title.english||m.title.romaji;
-const CARD='id isAdult countryOfOrigin title{english romaji} coverImage{large color} bannerImage genres averageScore chapters status description(asHtml:false)';
+const CARD='id isAdult countryOfOrigin title{english romaji} coverImage{large color} bannerImage genres averageScore chapters status description(asHtml:false) externalLinks{site url language}';
 const BASE='type:MANGA,countryOfOrigin:"KR",isAdult:false';
 const GENRES=['Action','Fantasy','Romance','Drama','Comedy','Adventure','Supernatural','Psychological','Mystery','Thriller','Horror','Slice of Life','Sports','Sci-Fi'];
 const TAGS=['Reincarnation','Isekai','Martial Arts','Revenge','Villainess','Time Manipulation','Video Games','Cultivation'];
@@ -148,6 +167,7 @@ const TAGS=['Reincarnation','Isekai','Martial Arts','Revenge','Villainess','Time
 const LEGAL=['webtoon','tapas','tappytoon','manta','lezhin','pocket comics','kakao','piccoma','comikey','bomtoon','toomics','ridi','yen press','ize press','inkr','azuki','globalcomix','mangaplaza','honeytoon'];
 const rankL=l=>{const t=l.site.toLowerCase(),i=LEGAL.findIndex(s=>t.includes(s));return i<0?99:/naver|kakao|ridi|bomtoon/.test(t)?50+i:i};
 const cache={};
+const isEN=m=>(m.externalLinks||[]).some(l=>l.language==='English'&&rankL(l)<99);
 
 async function gql(query,variables){
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query,variables})});
@@ -169,16 +189,25 @@ function setLib(m,patch){const e=ent(m);Object.assign(e,patch,{n:name(m),cover:m
 /* ---------- cards ---------- */
 const stLabel=s=>({RELEASING:'Ongoing',FINISHED:'Completed',HIATUS:'Hiatus',NOT_YET_RELEASED:'Soon',CANCELLED:'Cancelled'}[s]||'');
 function card(m,why){const e=lib[m.id];
-  return `<button class="card" data-id="${m.id}"><div class="cv"><img loading="lazy" alt="" src="${esc(m.coverImage?.large)}">
+  return `<button class="card${isEN(m)?' isen':''}" data-id="${m.id}"><div class="cv"><img loading="lazy" alt="" src="${esc(m.coverImage?.large)}">${isEN(m)?'<span class="en">EN</span>':''}
   ${m.averageScore?`<span class="sc">★ ${(m.averageScore/10).toFixed(1)}</span>`:''}${e?.mark?'<span class="st">Reading</span>':e?.want?'<span class="st">Want</span>':''}</div>
   <div class="t">${esc(name(m))}</div><div class="m">${esc((m.genres||[]).slice(0,2).join(' · '))}${m.chapters?` · ${m.chapters} ch`:''}</div>${why?`<div class="why">${esc(why)}</div>`:''}</button>`}
 const skels=n=>Array.from({length:n},()=>'<div class="skel"></div>').join('');
 document.addEventListener('click',e=>{const c=e.target.closest('.card');if(c)open(+c.dataset.id)});
 
 /* ---------- discover ---------- */
-const RAILS=[['Trending now','TRENDING_DESC',''],['All-time greats','SCORE_DESC',',popularity_greater:20000'],['Most popular','POPULARITY_DESC',''],['Ongoing and hot','TRENDING_DESC',',status:RELEASING'],['Completed: binge it all','POPULARITY_DESC',',status:FINISHED']];
+const RAILS=[
+  ['Trending now','TRENDING_DESC','','What everyone is reading this week'],
+  ['GOAT manhwa','SCORE_DESC',',popularity_greater:20000','The highest-rated manhwa of all time'],
+  ['New drops','TRENDING_DESC',',startDate_greater:20250101','Started in 2025 or later and already popping off'],
+  ['Hidden gems','SCORE_DESC',',popularity_lesser:6000,averageScore_greater:76','Niche picks that score huge but almost nobody has read'],
+  ['Certified slop','POPULARITY_DESC',',tag:"Reincarnation",averageScore_lesser:70','Regression and leveling power fantasies. Turn your brain off and enjoy'],
+  ['Ongoing and hot','TRENDING_DESC',',status:RELEASING','Still releasing, so you can keep up weekly'],
+  ['On hiatus','POPULARITY_DESC',',status:HIATUS','Paused for now. Read at your own risk'],
+  ['Axed','POPULARITY_DESC',',status:CANCELLED','Cancelled before the ending. Some of these still go hard'],
+  ['Completed: binge it all','POPULARITY_DESC',',status:FINISHED','Finished, so there is no waiting for chapters']];
 $('genres').innerHTML=[...GENRES.map(g=>`<button data-g="${g}">${g}</button>`),...TAGS.map(t=>`<button data-t="${t}">${t}</button>`)].join('');
-$('rails').innerHTML=RAILS.map(([t],i)=>`<section><div class="sh"><h2>${t}</h2><div class="arrows"><button data-r="${i}" data-d="-1" aria-label="Scroll left">‹</button><button data-r="${i}" data-d="1" aria-label="Scroll right">›</button></div></div><div class="rail" id="r${i}">${skels(8)}</div></section>`).join('');
+$('rails').innerHTML=RAILS.map(([t,,,sub],i)=>`<section><div class="sh"><h2>${t}</h2><div class="arrows"><button data-r="${i}" data-d="-1" aria-label="Scroll left">‹</button><button data-r="${i}" data-d="1" aria-label="Scroll right">›</button></div></div><p class="sub">${sub}</p><div class="rail" id="r${i}">${skels(8)}</div></section>`).join('');
 $('rails').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=$('r'+b.dataset.r);r.scrollBy({left:b.dataset.d*r.clientWidth*.9,behavior:'smooth'})});
 async function loadDiscover(){
   try{
@@ -229,14 +258,14 @@ async function open(id){
   const m=cache[id];$('det').innerHTML=`<button class="x" id="dx" aria-label="Close">×</button><div class="dban"></div><div class="dbody"><div class="skel" style="max-width:200px"></div></div>`;
   if(!$('dlg').open)$('dlg').showModal();
   if(m)drawDetail(m,null);
-  try{const d=await gql(`query($id:Int){Media(id:$id){${CARD} siteUrl title{native} startDate{year} favourites popularity externalLinks{site url} tags{name rank isMediaSpoiler}
+  try{const d=await gql(`query($id:Int){Media(id:$id){${CARD} siteUrl title{native} startDate{year} favourites popularity tags{name rank isMediaSpoiler}
       recommendations(sort:RATING_DESC,perPage:18){nodes{mediaRecommendation{${CARD}}}}}}`,{id});
     const full=Object.assign(cache[id]||{},d.Media);cache[id]=full;
     drawDetail(full,keep(d.Media.recommendations.nodes.map(n=>n.mediaRecommendation)));
   }catch(e){if(!m)$('det').querySelector('.dbody').innerHTML='<p class="empty">Couldn\'t load this one. Try again.</p>'}
 }
 function drawDetail(m,recs){cur=m;const e=lib[m.id]||{};
-  const legal=(m.externalLinks||[]).filter((l,i,a)=>rankL(l)<99&&a.findIndex(x=>x.site===l.site)===i).sort((a,b)=>rankL(a)-rankL(b));
+  const legal=(m.externalLinks||[]).filter((l,i,a)=>rankL(l)<99&&a.findIndex(x=>x.site===l.site)===i).sort((a,b)=>(a.language!=='English')-(b.language!=='English')||rankL(a)-rankL(b));
   const tags=(m.tags||[]).filter(t=>!t.isMediaSpoiler&&t.rank>=60).slice(0,8);
   $('det').innerHTML=`<button class="x" id="dx" aria-label="Close">×</button>
   <div class="dban" style="${m.bannerImage?`background-image:url('${encodeURI(m.bannerImage)}')`:''}"></div>
@@ -246,14 +275,16 @@ function drawDetail(m,recs){cur=m;const e=lib[m.id]||{};
       ${m.chapters?`<div><b>${m.chapters}</b><span>chapters</span></div>`:''}<div><b>${esc(stLabel(m.status)||'?')}</b><span>status</span></div>
       ${m.favourites?`<div><b>${m.favourites.toLocaleString()}</b><span>fans</span></div>`:''}</div></div></div>
   <div class="dbody">
-    <div class="read">${legal.length?legal.slice(0,4).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">Read on ${esc(l.site)}</a>`).join(''):
+    <div class="read">${legal.length?legal.slice(0,4).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">Read on ${esc(l.site)}${l.language&&l.language!=='English'?` (${esc(l.language)})`:' (English)'}</a>`).join(''):
       `<a href="https://www.webtoons.com/en/search?keyword=${encodeURIComponent(name(m))}" target="_blank" rel="noopener">Search Webtoon</a><a href="https://tapas.io/search?q=${encodeURIComponent(name(m))}" target="_blank" rel="noopener">Search Tapas</a>`}</div>
+    ${isEN(m)?'':'<p class="note">No official English release yet. When a publisher licenses it, the link shows up here.</p>'}
     <div class="acts">
       <button data-a="like" class="${e.like===1?'on':''}" aria-pressed="${e.like===1}">♥ Like</button>
       <button data-a="dislike" class="${e.like===-1?'on':''}" aria-pressed="${e.like===-1}">✕ Not for me</button>
       <button data-a="want" class="${e.want?'on':''}" aria-pressed="${!!e.want}">${e.want?'✓ Want to read':'+ Want to read'}</button>
       <button data-a="mark" class="${e.mark?'on':''}" aria-pressed="${!!e.mark}">${e.mark?'✓ Bookmarked':'Bookmark'}</button>
       ${e.mark?`<span class="step"><button data-a="ch-" aria-label="Previous chapter">−</button><label>Ch <input id="chin" inputmode="numeric" value="${e.ch||0}" aria-label="Chapter you're on"></label><button data-a="ch+" aria-label="Next chapter">+</button></span>`:''}
+      ${me?`<button data-a="fav" class="${myFav.has(m.id)?'on':''}" aria-pressed="${myFav.has(m.id)}">${myFav.has(m.id)?'✓ In my Top 20':'★ Add to my Top 20'}</button>`:''}
       <button data-a="share">Copy link</button>
     </div>
     <div class="tags">${(m.genres||[]).map(g=>`<button data-gg="${esc(g)}">${esc(g)}</button>`).join('')}${tags.map(t=>`<button data-tt="${esc(t.name)}">${esc(t.name)}</button>`).join('')}</div>
@@ -274,6 +305,7 @@ $('dlg').addEventListener('click',e=>{
   if(a==='want')setLib(m,{want:!en.want});
   if(a==='mark')setLib(m,{mark:!en.mark,want:false});
   if(a==='ch-'||a==='ch+')setLib(m,{ch:Math.max(0,(en.ch||0)+(a==='ch+'?1:-1))});
+  if(a==='fav'){toggleFav(m).then(()=>drawDetail(m,[...$('det').querySelectorAll('.rail .card')].map(c=>cache[c.dataset.id])));return}
   if(a==='share'){navigator.clipboard?.writeText(location.href).then(()=>b.textContent='Link copied',()=>b.textContent='Copy failed');return}
   const recs=[...$('det').querySelectorAll('.rail .card')].map(c=>cache[c.dataset.id]);drawDetail(m,recs);refreshViews();
 });
@@ -328,15 +360,79 @@ let view='discover',started={};
 function route(){
   const h=location.hash.slice(1);
   if(h.startsWith('t-')){open(+h.slice(2));if(started.discover)return}
-  view=['for-you','library'].includes(h)?h:'discover';
-  ['discover','for-you','library'].forEach(v=>$('v-'+v).hidden=v!==view);
-  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+view));
+  view=['for-you','library','top'].includes(h)?h:h.startsWith('u-')?'top':'discover';
+  ['discover','for-you','library','top'].forEach(v=>$('v-'+v).hidden=v!==view);
+  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+view&&!h.startsWith('u-')));
+  if(view==='top')drawTop(h.startsWith('u-')?decodeURIComponent(h.slice(2)):null);
   if(view==='discover'&&!started.discover){started.discover=1;loadDiscover()}
   if(view==='for-you'&&!started.fy){started.fy=1;forYou()}
   if(view==='library')drawLib();
   if(!h.startsWith('t-')&&$('dlg').open)$('dlg').close();
 }
-addEventListener('hashchange',route);route();drawSeeds();
+$('enonly').addEventListener('change',e=>{document.body.classList.toggle('enonly',e.target.checked);try{localStorage.setItem('np-en',e.target.checked?'1':'')}catch{}});
+try{if(localStorage.getItem('np-en')){$('enonly').checked=true;document.body.classList.add('enonly')}}catch{}
+
+/* ---------- accounts: AniList login (implicit grant), public Top 20 = your AniList favourite manga ---------- */
+const CLIENT_ID='';// set after registering the app at anilist.co/settings/developer
+let token='',me=null,myFav=new Set();
+try{token=localStorage.getItem('np-token')||''}catch{}
+{const t=new URLSearchParams(location.hash.slice(1)).get('access_token');
+  if(t){token=t;try{localStorage.setItem('np-token',t)}catch{}history.replaceState(null,'','#top')}}
+async function gqa(query,variables){// authorised call; drops a dead token
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json',Authorization:'Bearer '+token},body:JSON.stringify({query,variables})});
+  if(r.status===401||r.status===400&&!(await r.clone().json()).data){logout();throw new Error('Login expired')}
+  const j=await r.json();if(j.errors)throw new Error(j.errors[0].message);return j.data;
+}
+function logout(){token='';me=null;myFav=new Set();try{localStorage.removeItem('np-token')}catch{}drawWho()}
+function login(){if(!CLIENT_ID){alertBox('Accounts are switching on soon.');return}location.href=`https://anilist.co/api/v2/oauth/authorize?client_id=${CLIENT_ID}&response_type=token`}
+function alertBox(t){const d=document.createElement('div');d.setAttribute('role','status');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;max-width:90vw';document.body.append(d);setTimeout(()=>d.remove(),3500)}
+function drawWho(){$('who').innerHTML=me?`<a href="#u-${encodeURIComponent(me.name)}" class="who" style="text-decoration:none"><img alt="" src="${esc(me.avatar?.medium)}"><span>${esc(me.name)}</span></a>`:`<button id="login">Log in</button>`}
+$('who').addEventListener('click',e=>{if(e.target.id==='login')login()});
+// shortcut: reads the first 25 manga favourites only; page through them if people favourite more than that
+const FAVQ=`favourites{manga(perPage:25){nodes{${CARD}}}}`;
+async function loadMe(){if(!token){drawWho();return}
+  try{const d=await gqa(`{Viewer{id name avatar{medium} ${FAVQ}}}`);me=d.Viewer;keep(me.favourites.manga.nodes);myFav=new Set(me.favourites.manga.nodes.map(m=>m.id))}catch(e){}
+  drawWho();if(view==='top')route();
+}
+async function toggleFav(m){
+  if(!myFav.has(m.id)&&[...myFav].filter(id=>cache[id]?.countryOfOrigin==='KR').length>=20){alertBox('Your Top 20 is full. Remove one first.');return}
+  await gqa(`mutation($id:Int){ToggleFavourite(mangaId:$id){manga{pageInfo{total}}}}`,{id:m.id});
+  if(myFav.has(m.id)){myFav.delete(m.id);me.favourites.manga.nodes=me.favourites.manga.nodes.filter(x=>x.id!==m.id)}
+  else{myFav.add(m.id);me.favourites.manga.nodes.push(m)}
+}
+async function saveOrder(list){const ids=list.map(m=>m.id);
+  await gqa(`mutation($ids:[Int],$ord:[Int]){UpdateFavouriteOrder(mangaIds:$ids,mangaOrder:$ord){manga{pageInfo{total}}}}`,{ids,ord:ids.map((_,i)=>i+1)})}
+let topN=20;
+async function drawTop(user){
+  const own=!user||(me&&user.toLowerCase()===me.name.toLowerCase());
+  if(own&&!me){$('top-body').innerHTML=`<div class="sh"><h2>Your Top 20</h2></div><p>Log in with your free AniList account to build a public Top 10 or Top 20 that anyone can see with your link.</p>
+    <div class="row-btns"><button class="p" id="login">Log in with AniList</button></div>
+    <section><h2 style="font-size:28px">Look up someone's ranking</h2><form id="lookup" class="row-btns" style="margin-top:10px"><input id="lu" placeholder="AniList username" aria-label="AniList username"><button>View</button></form></section>`;
+    $('top-body').querySelector('#login').onclick=login;$('lookup').onsubmit=e=>{e.preventDefault();const v=$('lu').value.trim();if(v)location.hash='u-'+encodeURIComponent(v)};return}
+  $('top-body').innerHTML=skels(1);
+  let u;
+  try{u=own?me:(await gql(`query($n:String){User(name:$n){name avatar{large} ${FAVQ}}}`,{n:user})).User}
+  catch(e){$('top-body').innerHTML='<p class="empty">Couldn\'t find that reader. Check the username.</p>';return}
+  const all=u.favourites.manga.nodes,list=keep(all).slice(0,20);
+  const link=`${location.origin}${location.pathname}#u-${encodeURIComponent(u.name)}`;
+  $('top-body').innerHTML=`<div class="profile"><img alt="" src="${esc(u.avatar?.large||u.avatar?.medium)}"><div><h2>${esc(u.name)}'s Top ${topN}</h2><div class="row-btns" style="margin-top:8px">
+      <button data-n="10" class="${topN===10?'on':''}">Top 10</button><button data-n="20" class="${topN===20?'on':''}">Top 20</button><button id="cp">Copy share link</button>${own?'<button id="lo">Log out</button>':''}</div></div></div>
+    ${list.length?`<ol class="rank">${list.slice(0,topN).map((m,i)=>`<li><span class="n">${i+1}</span><img alt="" src="${esc(m.coverImage?.large)}">
+      <div><div class="tt" data-open="${m.id}">${esc(name(m))}</div><div class="m">${esc((m.genres||[]).slice(0,3).join(' · '))}${m.averageScore?` · ★ ${(m.averageScore/10).toFixed(1)}`:''}</div></div>
+      ${own?`<div class="ctl"><button data-mv="${i}" data-d="-1" aria-label="Move up" ${i?'':'disabled'}>↑</button><button data-mv="${i}" data-d="1" aria-label="Move down" ${i<list.length-1?'':'disabled'}>↓</button><button data-rm="${m.id}" aria-label="Remove">×</button></div>`:''}</li>`).join('')}</ol>`
+    :`<p class="empty">${own?'Your ranking is empty. Open any manhwa and hit "Add to my Top 20".':'No manhwa in this ranking yet.'}</p>`}`;
+  const tb=$('top-body');
+  tb.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{topN=+b.dataset.n;drawTop(user)});
+  tb.querySelector('#cp').onclick=e=>navigator.clipboard?.writeText(link).then(()=>e.target.textContent='Link copied',()=>e.target.textContent=link);
+  if(own){tb.querySelector('#lo').onclick=()=>{logout();drawTop(null)};
+    tb.onclick=async e=>{const mv=e.target.closest('[data-mv]'),rm=e.target.closest('[data-rm]');
+      if(mv){const i=+mv.dataset.mv,j=i+ +mv.dataset.d;const order=[...list];[order[i],order[j]]=[order[j],order[i]];
+        // keep non-manhwa favourites after the manhwa so their order isn't lost
+        me.favourites.manga.nodes=[...order,...all.filter(m=>!order.includes(m))];drawTop(null);try{await saveOrder(me.favourites.manga.nodes)}catch{alertBox('Couldn\'t save the new order. Try again.')}}
+      if(rm){await toggleFav(cache[rm.dataset.rm]);drawTop(null)}}}
+}
+
+addEventListener('hashchange',route);route();drawSeeds();loadMe();
 }
 </script>
 </body>
