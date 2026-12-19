@@ -50,7 +50,7 @@ h2{font-size:clamp(30px,4vw,40px)}
 .chips button{flex:none;border-radius:999px;min-height:40px;padding:6px 16px}
 .rail{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(132px,16vw,180px);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;scrollbar-width:thin}
 .rail>*{scroll-snap-align:start}
-.arrows{display:flex;gap:6px}.arrows button{width:44px;padding:0}
+.arrows{display:flex;gap:6px}.arrows button{width:44px;padding:0}.arrows .all{width:auto;padding:0 14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,160px),1fr));gap:16px}
 .card{all:unset;cursor:pointer;display:block;border-radius:12px}
 .qa{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-around;gap:4px;padding:28px 6px 8px;background:linear-gradient(0deg,#000e,#0000);opacity:0;transition:opacity .15s}
@@ -137,7 +137,8 @@ body.enonly .card:not(.isen){display:none}
     <div class="wrap">
       <section><div class="chips" id="genres" aria-label="Genres"></div><label class="eng"><input type="checkbox" id="enonly"> Only show manhwa with an official English release</label></section>
       <section id="g-sec" hidden><div class="sh"><h2 id="g-title"></h2>
-        <select id="g-sort" aria-label="Sort"><option value="POPULARITY_DESC">Most popular</option><option value="SCORE_DESC">Top rated</option><option value="TRENDING_DESC">Trending</option><option value="START_DATE_DESC">Newest</option></select></div>
+        <div class="row-btns"><button id="g-back">← Back</button>
+        <select id="g-sort" aria-label="Sort"><option value="POPULARITY_DESC">Most popular</option><option value="SCORE_DESC">Top rated</option><option value="NICHE">Niche gems</option><option value="CHAPTERS_DESC">Most chapters</option><option value="TRENDING_DESC">Trending</option><option value="START_DATE_DESC">Newest</option></select></div></div>
         <div class="grid" id="g-grid"></div><div class="more"><button id="g-more">Load more</button></div></section>
       <section id="cp-sec" hidden><div class="sh"><h2>Creator's picks</h2><div class="arrows"></div></div>
         <p class="sub">Hand-ranked top 10 from the person who built NextPanel</p><div class="rail" id="cp-rail"></div></section>
@@ -231,8 +232,9 @@ const RAILS=[
   ['Axed','POPULARITY_DESC',',status:CANCELLED','Cancelled before the ending. Some of these still go hard'],
   ['Completed: binge it all','POPULARITY_DESC',',status:FINISHED','Finished, so there is no waiting for chapters']];
 $('genres').innerHTML=[...GENRES.map(g=>`<button data-g="${g}">${g}</button>`),...TAGS.map(t=>`<button data-t="${t}">${t}</button>`)].join('');
-$('rails').innerHTML=RAILS.map(([t,,,sub],i)=>`<section><div class="sh"><h2>${t}</h2><div class="arrows"><button data-r="${i}" data-d="-1" aria-label="Scroll left">‹</button><button data-r="${i}" data-d="1" aria-label="Scroll right">›</button></div></div><p class="sub">${sub}</p><div class="rail" id="r${i}">${skels(8)}</div></section>`).join('');
-$('rails').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=$('r'+b.dataset.r);r.scrollBy({left:b.dataset.d*r.clientWidth*.9,behavior:'smooth'})});
+$('rails').innerHTML=RAILS.map(([t,,,sub],i)=>`<section><div class="sh"><h2>${t}</h2><div class="arrows"><button data-all="${i}" class="all">Show all</button><button data-r="${i}" data-d="-1" aria-label="Scroll left">‹</button><button data-r="${i}" data-d="1" aria-label="Scroll right">›</button></div></div><p class="sub">${sub}</p><div class="rail" id="r${i}">${skels(8)}</div></section>`).join('');
+$('rails').addEventListener('click',e=>{const a=e.target.closest('[data-all]');if(a){const[t,srt,x]=RAILS[a.dataset.all];showGrid(t,x,srt);return}
+  const b=e.target.closest('[data-r]');if(!b)return;const r=$('r'+b.dataset.r);r.scrollBy({left:b.dataset.d*r.clientWidth*.9,behavior:'smooth'})});
 // Creator's picks, in order. A number is an AniList id; a group shares a rank; a plain title is one AniList doesn't list yet.
 const CREATOR_PICKS=[[154836],[119701],[100568],['Hand Jumper'],[136087],[119174,131468],[187189],[86848],[86964,100954,130229,108952,141778,98333,85174,108954,205558,102049,100002],[186608]];// #9 = all of Carnby Kim's work
 async function loadCreator(){
@@ -260,13 +262,18 @@ let gState={};
 $('genres').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   const same=b.classList.contains('on');$('genres').querySelectorAll('.on').forEach(x=>x.classList.remove('on'));
   if(same){$('g-sec').hidden=true;$('rails').hidden=false;return}
-  b.classList.add('on');gState={g:b.dataset.g,t:b.dataset.t,page:1};$('g-title').textContent=b.textContent;$('g-sec').hidden=false;$('rails').hidden=true;$('g-grid').innerHTML='';loadGenre()});
+  b.classList.add('on');showGrid(b.textContent,b.dataset.g?`,genre:${JSON.stringify(b.dataset.g)}`:`,tag:${JSON.stringify(b.dataset.t)}`)});
+// one grid for genres, tags and every row's "Show all"; x is the extra AniList filter
+function showGrid(title,x,sort){gState={x,page:1};$('g-title').textContent=title;if(sort)$('g-sort').value=sort;$('g-sec').hidden=false;$('rails').hidden=true;$('g-grid').innerHTML='';loadGenre();$('g-sec').scrollIntoView({block:'start'})}
 $('g-sort').addEventListener('change',()=>{gState.page=1;$('g-grid').innerHTML='';loadGenre()});
 $('g-more').addEventListener('click',()=>{gState.page++;loadGenre()});
+$('g-back').addEventListener('click',()=>{$('genres').querySelectorAll('.on').forEach(x=>x.classList.remove('on'));$('g-sec').hidden=true;$('rails').hidden=false});
 async function loadGenre(){
   $('g-more').disabled=true;$('g-grid').insertAdjacentHTML('beforeend',`<div class="skel" id="gsk"></div>`);
-  try{const f=gState.g?'genre:$x':'tag:$x';
-    const d=await gql(`query($x:String,$p:Int){Page(page:$p,perPage:30){pageInfo{hasNextPage} media(${BASE},${f},sort:${$('g-sort').value}){${CARD}}}}`,{x:gState.g||gState.t,p:gState.page});
+  try{const v=$('g-sort').value,x=gState.x||'';
+    // niche = well rated but few readers
+    const f=v==='NICHE'?`${x.includes('popularity_lesser')?'':',popularity_lesser:8000'}${x.includes('averageScore_greater')?'':',averageScore_greater:70'},sort:SCORE_DESC`:`,sort:${v}`;
+    const d=await gql(`query($p:Int){Page(page:$p,perPage:30){pageInfo{hasNextPage} media(${BASE}${x}${f}){${CARD}}}}`,{p:gState.page});
     $('gsk')?.remove();$('g-grid').insertAdjacentHTML('beforeend',keep(d.Page.media).map(m=>card(m)).join('')||'<p class="empty">Nothing here yet.</p>');
     $('g-more').hidden=!d.Page.pageInfo.hasNextPage;
   }catch(e){$('gsk')?.remove();$('g-grid').insertAdjacentHTML('beforeend','<p class="empty">Couldn\'t load. Try again.</p>')}
@@ -334,7 +341,7 @@ function drawDetail(m,recs){cur=m;const e=lib[m.id]||{};
 $('dlg').addEventListener('click',e=>{
   if(e.target===$('dlg')||e.target.id==='dx'){$('dlg').close();return}
   const g=e.target.closest('[data-gg],[data-tt]');if(g){$('dlg').close();location.hash='discover';const b=[...$('genres').children].find(x=>x.textContent===(g.dataset.gg||g.dataset.tt));
-    if(b&&!b.classList.contains('on'))b.click();else if(!b){gState={g:g.dataset.gg,t:g.dataset.tt,page:1};$('g-title').textContent=g.textContent;$('g-sec').hidden=false;$('rails').hidden=true;$('g-grid').innerHTML='';loadGenre()}
+    if(b&&!b.classList.contains('on'))b.click();else if(!b)showGrid(g.textContent,g.dataset.gg?`,genre:${JSON.stringify(g.dataset.gg)}`:`,tag:${JSON.stringify(g.dataset.tt)}`);
     $('g-sec').scrollIntoView();return}
   const b=e.target.closest('[data-a]');if(!b||!cur)return;const m=cur,en=lib[m.id]||{};
   const a=b.dataset.a;
