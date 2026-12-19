@@ -212,7 +212,7 @@ $('genres').innerHTML=[...GENRES.map(g=>`<button data-g="${g}">${g}</button>`),.
 $('rails').innerHTML=RAILS.map(([t,,,sub],i)=>`<section><div class="sh"><h2>${t}</h2><div class="arrows"><button data-r="${i}" data-d="-1" aria-label="Scroll left">‹</button><button data-r="${i}" data-d="1" aria-label="Scroll right">›</button></div></div><p class="sub">${sub}</p><div class="rail" id="r${i}">${skels(8)}</div></section>`).join('');
 $('rails').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=$('r'+b.dataset.r);r.scrollBy({left:b.dataset.d*r.clientWidth*.9,behavior:'smooth'})});
 // Creator's picks, in order. A number is an AniList id; a group shares a rank; a plain title is one AniList doesn't list yet.
-const CREATOR_PICKS=[[154836],[119701],[100568],['Hand Jumper'],[136087],[119174,131468],[187189],[86848],[86964],[186608]];
+const CREATOR_PICKS=[[154836],[119701],[100568],['Hand Jumper'],[136087],[119174,131468],[187189],[86848],[86964,100954,130229,108952,141778,98333,85174,108954,205558,102049,100002],[186608]];// #9 = all of Carnby Kim's work
 async function loadCreator(){
   try{const ids=CREATOR_PICKS.flat().filter(x=>typeof x==='number');
     const d=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids){${CARD}}}}`,{ids});keep(d.Page.media);
