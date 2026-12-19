@@ -93,6 +93,7 @@ dialog::backdrop{background:#000b}
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .tags button{min-height:34px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:500}
 .desc{color:#dcdaf0;max-width:75ch}
+.rv{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);max-width:720px}.rv img{width:36px;height:36px;border-radius:50%;flex:none}.rv p{margin:4px 0 0;white-space:pre-wrap;color:var(--dim)}.rv .vb{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--s2);margin-left:6px}
 .rev{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0;max-width:720px}
 .rev h3{margin:0 0 10px;font-size:18px}.rev textarea{width:100%;min-height:110px;font:16px/1.5 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;resize:vertical}
 .rev .row-btns{align-items:center}
@@ -163,7 +164,7 @@ body.enonly .card:not(.isen){display:none}
 </main>
 
 <dialog id="dlg" aria-label="Manhwa details"><div id="det"></div></dialog>
-<footer>Data from <a href="https://anilist.co">AniList</a>. NextPanel only links to official reading sites. Your library is saved in this browser.</footer>
+<footer>Data from <a href="https://anilist.co">AniList</a>. NextPanel only links to official reading sites. Sign in with Google to sync your library.</footer>
 
 <script>
 {
@@ -193,10 +194,11 @@ let lib={};
 try{lib=JSON.parse(localStorage.getItem('np-lib'))||{};
   for(const x of JSON.parse(localStorage.getItem('np-list'))||[])lib[x.id]??={id:x.id,n:x.n,mark:true,ch:x.ch||0};// old reading list
 }catch{}
-const saveLib=()=>{try{localStorage.setItem('np-lib',JSON.stringify(lib))}catch{}};
+let syncT;
+const saveLib=()=>{try{localStorage.setItem('np-lib',JSON.stringify(lib))}catch{}clearTimeout(syncT);syncT=setTimeout(pushLib,1500)};
 const ent=m=>lib[m.id]??={id:m.id,n:name(m),cover:m.coverImage?.large,like:0,want:false,mark:false,ch:0};
 function setLib(m,patch){const e=ent(m);Object.assign(e,patch,{n:name(m),cover:m.coverImage?.large,t:Date.now()});
-  if(!e.like&&!e.want&&!e.mark&&!e.done)delete lib[m.id];saveLib()}
+  if(!e.like&&!e.want&&!e.mark&&!e.done)lib[m.id]={id:m.id,t:e.t};saveLib()}
 
 /* ---------- cards ---------- */
 const stLabel=s=>({RELEASING:'Ongoing',FINISHED:'Completed',HIATUS:'Hiatus',NOT_YET_RELEASED:'Soon',CANCELLED:'Cancelled'}[s]||'');
@@ -317,15 +319,17 @@ function drawDetail(m,recs){cur=m;const e=lib[m.id]||{};
       <button data-a="mark" class="${e.mark?'on':''}" aria-pressed="${!!e.mark}">${e.mark?'✓ Bookmarked':'Bookmark'}</button>
       <button data-a="done" class="${e.done?'on':''}" aria-pressed="${!!e.done}">${e.done?'✓ Already read':'Already read'}</button>
       ${e.mark?`<span class="step"><button data-a="ch-" aria-label="Previous chapter">−</button><label>Ch <input id="chin" inputmode="numeric" value="${e.ch||0}" aria-label="Chapter you're on"></label><button data-a="ch+" aria-label="Next chapter">+</button></span>`:''}
-      ${me?`<button data-a="fav" class="${myFav.has(m.id)?'on':''}" aria-pressed="${myFav.has(m.id)}">${myFav.has(m.id)?'✓ In my Top 20':'★ Add to my Top 20'}</button>`:''}
+      ${gUser||me?`<button data-a="fav" class="${inTop(m.id)?'on':''}" aria-pressed="${inTop(m.id)}">${inTop(m.id)?'✓ In my Top 20':'★ Add to my Top 20'}</button>`:''}
       <button data-a="share">Copy link</button>
     </div>
     <div class="tags">${(m.genres||[]).map(g=>`<button data-gg="${esc(g)}">${esc(g)}</button>`).join('')}${tags.map(t=>`<button data-tt="${esc(t.name)}">${esc(t.name)}</button>`).join('')}</div>
     ${e.done?revBox(e):''}
     <p class="desc">${esc(clean(m.description))||'No description yet.'}</p>
+    <section id="rr" hidden><div class="sh"><h2>Reader reviews</h2></div><div id="rr-list"></div></section>
     <section><div class="sh"><h2>More like this</h2></div><div class="rail">${recs?recs.map(r=>card(r)).join('')||'<p class="empty">No similar picks yet.</p>':skels(6)}</div></section>
   </div>`;
   history.replaceState(null,'',`#t-${m.id}`);
+  loadReviews(m.id);
 }
 $('dlg').addEventListener('click',e=>{
   if(e.target===$('dlg')||e.target.id==='dx'){$('dlg').close();return}
@@ -340,7 +344,7 @@ $('dlg').addEventListener('click',e=>{
   if(a==='mark')setLib(m,{mark:!en.mark,want:false,done:false});
   if(a==='done')setLib(m,{done:!en.done,mark:false,want:false});
   if(a==='ch-'||a==='ch+')setLib(m,{ch:Math.max(0,(en.ch||0)+(a==='ch+'?1:-1))});
-  if(a==='fav'){toggleFav(m).then(()=>drawDetail(m,[...$('det').querySelectorAll('.rail .card')].map(c=>cache[c.dataset.id])));return}
+  if(a==='fav'){(gUser?gToggle(m):toggleFav(m)).then(()=>drawDetail(m,[...$('det').querySelectorAll('.rail .card')].map(c=>cache[c.dataset.id])));return}
   if(a==='share'){navigator.clipboard?.writeText(location.href).then(()=>b.textContent='Link copied',()=>b.textContent='Copy failed');return}
   const recs=[...$('det').querySelectorAll('.rail .card')].map(c=>cache[c.dataset.id]);drawDetail(m,recs);refreshViews();
 });
@@ -349,10 +353,10 @@ const VERD=[['loved','Loved it'],['ok','It was ok'],['nope','Didn\'t like it']];
 function revBox(e){const r=e.rev||{};return `<div class="rev"><h3>Your review</h3><div class="row-btns">${VERD.map(([k,l])=>`<button data-v="${k}" class="${r.v===k?'on':''}" aria-pressed="${r.v===k}">${l}</button>`).join('')}</div>
   <textarea id="revt" maxlength="2000" placeholder="What did you think? Best arc, worst moment, would you recommend it?" aria-label="Your review">${esc(r.text||'')}</textarea>
   <div class="row-btns"><button data-pub="0" class="${r.pub?'':'on'}" aria-pressed="${!r.pub}">Private</button><button data-pub="1" class="${r.pub?'on':''}" aria-pressed="${!!r.pub}">Public</button><button class="p" id="revs">Save review</button></div>
-  <p class="note">${r.pub?'Public reviews show to everyone once NextPanel accounts launch. Until then it saves on this device.':'Only you can see this. It saves on this device.'}</p></div>`}
+  <p class="note">${r.pub?(gUser?'Everyone can read this under Reader reviews.':'Sign in with Google to post it publicly. For now it saves on this device.'):'Only you can see this.'}</p></div>`}
 $('dlg').addEventListener('click',e=>{if(!cur)return;const en=lib[cur.id];if(!en)return;const r=en.rev||(en.rev={});
   const v=e.target.closest('[data-v]'),pb=e.target.closest('[data-pub]');
-  if(v){r.v=r.v===v.dataset.v?'':v.dataset.v}else if(pb){r.pub=pb.dataset.pub==='1'}else if(e.target.id==='revs'){r.text=$('revt').value.trim();r.t=Date.now();saveLib();e.target.textContent='Saved';return}else return;
+  if(v){r.v=r.v===v.dataset.v?'':v.dataset.v}else if(pb){r.pub=pb.dataset.pub==='1'}else if(e.target.id==='revs'){r.text=$('revt').value.trim();r.t=Date.now();r.up=0;saveLib();e.target.textContent='Saved';pushReview(cur.id,r);return}else return;
   r.text=$('revt').value;saveLib();const box=$('det').querySelector('.rev');box.outerHTML=revBox(en)});
 $('dlg').addEventListener('change',e=>{if(e.target.id==='chin'&&cur){setLib(cur,{ch:Math.max(0,parseInt(e.target.value)||0)});refreshViews()}});
 $('dlg').addEventListener('close',()=>{if(location.hash.startsWith('#t-'))history.replaceState(null,'',`#${view}`)});
@@ -397,7 +401,7 @@ function drawLib(){
 }
 $('ltabs').addEventListener('click',e=>{const b=e.target.closest('[data-lt]');if(b){lt=b.dataset.lt;drawLib()}});
 // library cards only have id/name/cover cached: seed the cache so the detail opens instantly
-for(const x of Object.values(lib))cache[x.id]??={id:x.id,title:{english:x.n},coverImage:{large:x.cover}};
+for(const x of Object.values(lib))if(x.n)cache[x.id]??={id:x.id,title:{english:x.n},coverImage:{large:x.cover}};
 function refreshViews(){if(view==='library')drawLib();drawSeeds()}
 
 /* ---------- views ---------- */
@@ -405,10 +409,10 @@ let view='discover',started={};
 function route(){
   const h=location.hash.slice(1);
   if(h.startsWith('t-')){open(+h.slice(2));if(started.discover)return}
-  view=['for-you','library','top'].includes(h)?h:h.startsWith('u-')?'top':'discover';
+  view=['for-you','library','top'].includes(h)?h:/^[up]-/.test(h)?'top':'discover';
   ['discover','for-you','library','top'].forEach(v=>$('v-'+v).hidden=v!==view);
-  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+view&&!h.startsWith('u-')));
-  if(view==='top')drawTop(h.startsWith('u-')?decodeURIComponent(h.slice(2)):null);
+  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+view&&!/^[up]-/.test(h)));
+  if(view==='top')h.startsWith('p-')?drawGTop(h.slice(2)):gUser&&h==='top'?drawGTop(gUser.uid):drawTop(h.startsWith('u-')?decodeURIComponent(h.slice(2)):null);
   if(view==='discover'&&!started.discover){started.discover=1;loadDiscover()}
   if(view==='for-you'&&!started.fy){started.fy=1;forYou()}
   if(view==='library')drawLib();
@@ -431,8 +435,8 @@ async function gqa(query,variables){// authorised call; drops a dead token
 function logout(){token='';me=null;myFav=new Set();try{localStorage.removeItem('np-token')}catch{}drawWho()}
 function login(){if(!CLIENT_ID){alertBox('Accounts are switching on soon.');return}location.href=`https://anilist.co/api/v2/oauth/authorize?client_id=${CLIENT_ID}&response_type=token`}
 function alertBox(t){const d=document.createElement('div');d.setAttribute('role','status');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;max-width:90vw';document.body.append(d);setTimeout(()=>d.remove(),3500)}
-function drawWho(){$('who').innerHTML=me?`<a href="#u-${encodeURIComponent(me.name)}" class="who" style="text-decoration:none"><img alt="" src="${esc(me.avatar?.medium)}"><span>${esc(me.name)}</span></a>`:`<button id="login">Log in</button>`}
-$('who').addEventListener('click',e=>{if(e.target.id==='login')login()});
+function drawWho(){$('who').innerHTML=gUser?`<a href="#top" class="who" style="text-decoration:none"><img alt="" src="${esc(gUser.photoURL)}" referrerpolicy="no-referrer"><span>${esc(gUser.displayName||'Me')}</span></a>`:me?`<a href="#u-${encodeURIComponent(me.name)}" class="who" style="text-decoration:none"><img alt="" src="${esc(me.avatar?.medium)}"><span>${esc(me.name)}</span></a>`:`<button id="glogin">Sign in with Google</button>`}
+$('who').addEventListener('click',e=>{if(e.target.id==='login')login();if(e.target.id==='glogin')gLogin()});
 // shortcut: reads the first 25 manga favourites only; page through them if people favourite more than that
 const FAVQ=`favourites{manga(perPage:25){nodes{${CARD}}}}`;
 async function loadMe(){if(!token){drawWho();return}
@@ -450,10 +454,10 @@ async function saveOrder(list){const ids=list.map(m=>m.id);
 let topN=20;
 async function drawTop(user){
   const own=!user||(me&&user.toLowerCase()===me.name.toLowerCase());
-  if(own&&!me){$('top-body').innerHTML=`<div class="sh"><h2>Your Top 20</h2></div><p>Log in with your free AniList account to build a public Top 10 or Top 20 that anyone can see with your link.</p>
-    <div class="row-btns"><button class="p" id="login">Log in with AniList</button></div>
+  if(own&&!me){$('top-body').innerHTML=`<div class="sh"><h2>Your Top 20</h2></div><p>Sign in to build a public Top 10 or Top 20 that anyone can see with your link. Your library and reviews sync across your devices too.</p>
+    <div class="row-btns"><button class="p" id="glogin2">Sign in with Google</button><button id="login">Use my AniList account</button></div>
     <section><h2 style="font-size:28px">Look up someone's ranking</h2><form id="lookup" class="row-btns" style="margin-top:10px"><input id="lu" placeholder="AniList username" aria-label="AniList username"><button>View</button></form></section>`;
-    $('top-body').querySelector('#login').onclick=login;$('lookup').onsubmit=e=>{e.preventDefault();const v=$('lu').value.trim();if(v)location.hash='u-'+encodeURIComponent(v)};return}
+    $('top-body').querySelector('#login').onclick=login;$('glogin2').onclick=gLogin;$('lookup').onsubmit=e=>{e.preventDefault();const v=$('lu').value.trim();if(v)location.hash='u-'+encodeURIComponent(v)};return}
   $('top-body').innerHTML=skels(1);
   let u;
   try{u=own?me:(await gql(`query($n:String){User(name:$n){name avatar{large} ${FAVQ}}}`,{n:user})).User}
@@ -476,9 +480,78 @@ async function drawTop(user){
         me.favourites.manga.nodes=[...order,...all.filter(m=>!order.includes(m))];drawTop(null);try{await saveOrder(me.favourites.manga.nodes)}catch{alertBox('Couldn\'t save the new order. Try again.')}}
       if(rm){await toggleFav(cache[rm.dataset.rm]);drawTop(null)}}}
 }
+/* ---------- Google accounts (Firebase): library sync, Top 20 profile, reviews ---------- */
+let gUser=null,gTop=[];
+const FB=()=>window.npFB;
+const inTop=id=>gUser?gTop.includes(id):myFav.has(id);
+function gLogin(){if(!FB()){alertBox('Sign-in is still loading. Try again in a second.');return}
+  FB().signIn().catch(e=>{if(!/popup-closed|cancelled/.test(e.code||''))alertBox('Sign-in failed: '+(e.code||e.message))})}
+async function pushLib(){if(!gUser)return;try{await FB().set('libs/'+gUser.uid,{j:JSON.stringify(lib),t:Date.now()})}catch(e){console.warn('sync',e)}}
+const saveProfile=()=>FB().set('profiles/'+gUser.uid,{name:(gUser.displayName||'Reader').slice(0,60),photo:gUser.photoURL||'',top:gTop.slice(0,20),t:Date.now()});
+async function onUser(u){gUser=u;drawWho();if(!u){if(view==='top')route();return}
+  try{// merge cloud library into this browser: newest change per title wins
+    const c=await FB().get('libs/'+u.uid),cl=c?JSON.parse(c.j||'{}'):{};
+    for(const[id,x]of Object.entries(cl))if(!lib[id]||(x.t||0)>(lib[id].t||0))lib[id]=x;
+    for(const x of Object.values(lib))if(x.n)cache[x.id]??={id:x.id,title:{english:x.n},coverImage:{large:x.cover}};
+    saveLib();refreshViews();
+    const p=await FB().get('profiles/'+u.uid);gTop=p?.top||[];await saveProfile();
+    // reviews written before signing in get uploaded now
+    for(const x of Object.values(lib))if(x.rev?.t&&!x.rev.up)pushReview(x.id,x.rev);
+  }catch(e){console.warn('account',e)}
+  if(view==='top')route();
+}
+addEventListener('npuser',e=>onUser(e.detail));
+async function pushReview(id,r){if(!gUser)return;
+  try{await FB().set(`reviews/${id}_${gUser.uid}`,{mediaId:+id,uid:gUser.uid,name:gUser.displayName||'Reader',photo:gUser.photoURL||'',v:r.v||'',text:(r.text||'').slice(0,2000),pub:!!r.pub,t:r.t||Date.now()});
+    r.up=1;saveLib();if(cur?.id===+id)loadReviews(id)}catch(e){alertBox('Couldn\'t post the review. Try again.')}}
+const VL={loved:'Loved it',ok:'It was ok',nope:'Didn\'t like it'};
+async function loadReviews(id){if(!FB())return;let rs;try{rs=await FB().reviews(+id)}catch{return}
+  const sec=$('rr');if(!sec||cur?.id!==+id)return;rs.sort((a,b)=>b.t-a.t);sec.hidden=!rs.length;
+  $('rr-list').innerHTML=rs.map(r=>`<div class="rv"><img alt="" src="${esc(r.photo)}" referrerpolicy="no-referrer"><div><b>${esc(r.name)}</b>${r.v?` <span class="vb">${esc(VL[r.v]||'')}</span>`:''}<p>${esc(r.text)}</p></div></div>`).join('')}
+async function gToggle(m){const i=gTop.indexOf(m.id);
+  if(i<0&&gTop.length>=20){alertBox('Your Top 20 is full. Remove one first.');return}
+  i<0?gTop.push(m.id):gTop.splice(i,1);try{await saveProfile()}catch{alertBox('Couldn\'t save. Try again.')}}
+async function drawGTop(uid){
+  $('top-body').innerHTML=skels(1);const own=gUser&&uid===gUser.uid;
+  let p=own?{name:gUser.displayName,photo:gUser.photoURL,top:gTop}:null;
+  try{if(!p)p=await FB()?.get('profiles/'+uid)}catch{}
+  if(!p){$('top-body').innerHTML=`<p class="empty">${FB()?'Couldn\'t find that ranking.':'Loading…'}</p>`;if(!FB())addEventListener('npuser',()=>route(),{once:true});return}
+  const ids=(p.top||[]).slice(0,20);let list=[];
+  if(ids.length){try{const d=await gql(`query($ids:[Int]){Page(perPage:20){media(id_in:$ids){${CARD} favourites}}}`,{ids});keep(d.Page.media);list=ids.map(i=>cache[i]).filter(m=>m?.genres)}catch{}}
+  const link=`${location.origin}${location.pathname}#p-${uid}`;
+  $('top-body').innerHTML=`<div class="profile"><img alt="" src="${esc(p.photo)}" referrerpolicy="no-referrer"><div><h2>${esc(p.name)}'s Top ${topN}</h2><div class="row-btns" style="margin-top:8px">
+      <button data-n="10" class="${topN===10?'on':''}">Top 10</button><button data-n="20" class="${topN===20?'on':''}">Top 20</button><button id="cp">Copy share link</button>${own?'<button id="lo">Sign out</button>':''}</div></div></div>
+    ${list.length?`<ol class="rank">${list.slice(0,topN).map((m,i)=>`<li><span class="n">${i+1}</span><img alt="" src="${esc(m.coverImage?.large)}">
+      <div><div class="tt" data-open="${m.id}">${esc(name(m))}</div><div class="m">${esc((m.genres||[]).slice(0,3).join(' · '))}${m.averageScore?` · ★ ${(m.averageScore/10).toFixed(1)}`:''}</div></div>
+      ${own?`<div class="ctl"><button data-mv="${i}" data-d="-1" aria-label="Move up" ${i?'':'disabled'}>↑</button><button data-mv="${i}" data-d="1" aria-label="Move down" ${i<list.length-1?'':'disabled'}>↓</button><button data-rm="${m.id}" aria-label="Remove">×</button></div>`:''}</li>`).join('')}</ol>`
+    :`<p class="empty">${own?'Your ranking is empty. Open any manhwa and hit "Add to my Top 20".':'No manhwa in this ranking yet.'}</p>`}`;
+  const tb=$('top-body');
+  tb.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{topN=+b.dataset.n;drawGTop(uid)});
+  tb.querySelector('#cp').onclick=e=>navigator.clipboard?.writeText(link).then(()=>e.target.textContent='Link copied',()=>e.target.textContent=link);
+  if(own){tb.querySelector('#lo').onclick=()=>FB().signOut();
+    tb.onclick=async e=>{const mv=e.target.closest('[data-mv]'),rm=e.target.closest('[data-rm]');
+      if(mv){const i=+mv.dataset.mv,j=i+ +mv.dataset.d;[gTop[i],gTop[j]]=[gTop[j],gTop[i]]}
+      else if(rm)gTop=gTop.filter(x=>x!==+rm.dataset.rm);else return;
+      drawGTop(uid);try{await saveProfile()}catch{alertBox('Couldn\'t save. Try again.')}}}
+}
 
 addEventListener('hashchange',route);route();drawSeeds();loadMe();
 }
+</script>
+<script type="module">
+// Firebase web config is public by design; the database rules decide who can read or write what.
+const V='https://www.gstatic.com/firebasejs/10.12.2/';
+const [{initializeApp},A,F]=await Promise.all(['firebase-app','firebase-auth','firebase-firestore'].map(n=>import(V+n+'.js')));
+const app=initializeApp({apiKey:"AIzaSyBXL26GOblcYk9HxPO6GuHbz14YN2s-Q7g",authDomain:"nextpanel-47988.firebaseapp.com",projectId:"nextpanel-47988",storageBucket:"nextpanel-47988.firebasestorage.app",messagingSenderId:"162309660233",appId:"1:162309660233:web:524bce47871549eef06998"});
+const auth=A.getAuth(app),db=F.getFirestore(app);
+window.npFB={
+  signIn:()=>A.signInWithPopup(auth,new A.GoogleAuthProvider()),
+  signOut:()=>A.signOut(auth),
+  get:async p=>{const s=await F.getDoc(F.doc(db,p));return s.exists()?s.data():null},
+  set:(p,d)=>F.setDoc(F.doc(db,p),d),
+  reviews:async id=>(await F.getDocs(F.query(F.collection(db,'reviews'),F.where('mediaId','==',id),F.where('pub','==',true)))).docs.map(d=>d.data())
+};
+A.onAuthStateChanged(auth,u=>dispatchEvent(new CustomEvent('npuser',{detail:u})));
 </script>
 </body>
 </html>
