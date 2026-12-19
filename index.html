@@ -49,6 +49,7 @@ section{margin:34px 0}
 h2{font-size:clamp(30px,4vw,40px)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
 .chips button{flex:none;border-radius:999px;min-height:40px;padding:6px 16px}
+#adv{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}#adv h3{font-size:14px;color:var(--dim);margin:14px 0 8px;text-transform:uppercase;letter-spacing:.06em}#adv h3:first-child{margin-top:0}#adv .wrapc{display:flex;flex-wrap:wrap;gap:8px}#adv .wrapc button{border-radius:999px;min-height:40px;padding:6px 14px}#adv .go{display:flex;gap:8px;margin-top:16px;align-items:center;flex-wrap:wrap}#adv .note{margin:0;color:var(--dim);font-size:13px}
 .rail{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(132px,16vw,180px);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;scrollbar-width:thin}
 .rail>*{scroll-snap-align:start}
 .arrows{display:flex;gap:6px}.arrows button{width:44px;padding:0}.arrows .all{width:auto;padding:0 14px}
@@ -140,7 +141,9 @@ body.enonly .card:not(.isen){display:none}
   <div id="v-discover">
     <div class="hero" id="hero"><div class="wrap"><small>Trending now</small><h1>Find your next manhwa</h1><p>Loading what everyone's reading…</p></div></div>
     <div class="wrap">
-      <section><div class="chips" id="genres" aria-label="Genres"></div><label class="eng"><input type="checkbox" id="enonly"> Only show manhwa with an official English release</label></section>
+      <section><div class="chips" id="genres" aria-label="Genres"></div>
+      <button id="adv-btn" aria-expanded="false" aria-controls="adv" style="margin-top:10px">Advanced search ▾</button>
+      <div id="adv" hidden></div><label class="eng"><input type="checkbox" id="enonly"> Only show manhwa with an official English release</label></section>
       <section id="g-sec" hidden><div class="sh"><h2 id="g-title"></h2>
         <div class="row-btns"><button id="g-back">← Back</button>
         <select id="g-sort" aria-label="Sort"><option value="POPULARITY_DESC">Most popular</option><option value="SCORE_DESC">Top rated</option><option value="NICHE">Niche gems</option><option value="CHAPTERS_DESC">Most chapters</option><option value="TRENDING_DESC">Trending</option><option value="START_DATE_DESC">Newest</option></select></div></div>
@@ -263,6 +266,31 @@ async function loadDiscover(){loadCreator();
   }catch(e){$('rails').insertAdjacentHTML('afterbegin','<p class="empty">Couldn\'t reach the manhwa database. Refresh in a minute.</p>')}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)open(+b.dataset.open)});
+
+/* ---------- advanced search: stack genres + topics + length/status/vibe/score ---------- */
+const TOPICS=['Reincarnation','Isekai','Martial Arts','Revenge','Villainess','Time Manipulation','Video Games','Cultivation','Magic','Dungeon','School','Delinquents','Gangs','Boxing','Assassins','Swordplay','Gods','Demons','Royal Affairs','Love Triangle','Office Lady','Zombie','Post-Apocalyptic','Survival','Tragedy','Female Protagonist','Male Protagonist'];
+// single-pick groups: [label, key, [[chip, filter]]]
+const ONE=[['Length','len',[['50+ chapters',',chapters_greater:49'],['100+ chapters',',chapters_greater:99'],['200+ chapters',',chapters_greater:199']]],
+  ['Status','st',[['Ongoing',',status:RELEASING'],['Completed',',status:FINISHED'],['On hiatus',',status:HIATUS'],['Axed',',status:CANCELLED']]],
+  ['Vibe','vibe',[['Niche gems',',popularity_lesser:8000'],['Big hits',',popularity_greater:20000'],['New (2023+)',',startDate_greater:20230101'],['Classics (before 2018)',',startDate_lesser:20180101']]],
+  ['Score','sc',[['7+',',averageScore_greater:69'],['8+',',averageScore_greater:79']]]];
+let adv={g:new Set(),t:new Set()};
+function drawAdv(){const c=(arr,key)=>arr.map(x=>`<button data-k="${key}" data-v="${esc(x)}" class="${adv[key].has(x)?'on':''}" aria-pressed="${adv[key].has(x)}">${esc(x)}</button>`).join('');
+  $('adv').innerHTML=`<h3>Genres (pick any, results match all)</h3><div class="wrapc">${c(GENRES,'g')}</div>
+    <h3>Topics</h3><div class="wrapc">${c(TOPICS,'t')}</div>
+    ${ONE.map(([l,k,opts])=>`<h3>${l}</h3><div class="wrapc">${opts.map(([n],i)=>`<button data-one="${k}" data-i="${i}" class="${adv[k]===i?'on':''}" aria-pressed="${adv[k]===i}">${n}</button>`).join('')}</div>`).join('')}
+    <div class="go"><button class="p" id="adv-go">Find manhwa</button><button id="adv-clear">Clear</button><p class="note">Chapter counts only cover series with a known total, so very new ongoing ones can drop out of the length filter.</p></div>`}
+$('adv-btn').onclick=()=>{const o=$('adv').hidden;$('adv').hidden=!o;$('adv-btn').setAttribute('aria-expanded',o);if(o)drawAdv()};
+$('adv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.k){const s=adv[b.dataset.k],v=b.dataset.v;s.has(v)?s.delete(v):s.add(v)}
+  else if(b.dataset.one){const k=b.dataset.one,i=+b.dataset.i;adv[k]=adv[k]===i?undefined:i}
+  else if(b.id==='adv-clear')adv={g:new Set(),t:new Set()};
+  else if(b.id==='adv-go'){let x='',lab=[...adv.g,...adv.t];
+    if(adv.g.size)x+=`,genre_in:${JSON.stringify([...adv.g])}`;if(adv.t.size)x+=`,tag_in:${JSON.stringify([...adv.t])}`;
+    for(const[,k,opts]of ONE)if(adv[k]!==undefined){x+=opts[adv[k]][1];lab.push(opts[adv[k]][0])}
+    if(adv.vibe===0&&adv.sc===undefined)x+=',averageScore_greater:69';// niche alone still skips the unreadable ones
+    showGrid(lab.join(' + ')||'Everything',x,adv.vibe===0?'SCORE_DESC':'POPULARITY_DESC');return}
+  drawAdv()});
 
 let gState={};
 $('genres').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
