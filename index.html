@@ -128,8 +128,8 @@ body.enonly .card:not(.isen){display:none}
       <section id="g-sec" hidden><div class="sh"><h2 id="g-title"></h2>
         <select id="g-sort" aria-label="Sort"><option value="POPULARITY_DESC">Most popular</option><option value="SCORE_DESC">Top rated</option><option value="TRENDING_DESC">Trending</option><option value="START_DATE_DESC">Newest</option></select></div>
         <div class="grid" id="g-grid"></div><div class="more"><button id="g-more">Load more</button></div></section>
-      <section id="cp-sec" hidden><div class="sh"><h2>Creator's picks</h2><div class="arrows"><button id="cp-all">Full ranking</button></div></div>
-        <p class="sub">The manhwa NextPanel's creator rates the highest, in order</p><div class="rail" id="cp-rail"></div></section>
+      <section id="cp-sec" hidden><div class="sh"><h2>Creator's picks</h2><div class="arrows"></div></div>
+        <p class="sub">Hand-ranked top 10 from the person who built NextPanel</p><div class="rail" id="cp-rail"></div></section>
       <div id="rails"></div>
     </div>
   </div>
@@ -195,7 +195,7 @@ function card(m,why){const e=lib[m.id];
   ${m.averageScore?`<span class="sc">★ ${(m.averageScore/10).toFixed(1)}</span>`:''}${e?.mark?'<span class="st">Reading</span>':e?.want?'<span class="st">Want</span>':''}</div>
   <div class="t">${esc(name(m))}</div><div class="m">${esc((m.genres||[]).slice(0,2).join(' · '))}${m.chapters?` · ${m.chapters} ch`:''}</div>${why?`<div class="why">${esc(why)}</div>`:''}</button>`}
 const skels=n=>Array.from({length:n},()=>'<div class="skel"></div>').join('');
-document.addEventListener('click',e=>{const c=e.target.closest('.card');if(c)open(+c.dataset.id)});
+document.addEventListener('click',e=>{const c=e.target.closest('.card[data-id]');if(c)open(+c.dataset.id)});
 
 /* ---------- discover ---------- */
 const RAILS=[
@@ -211,10 +211,15 @@ const RAILS=[
 $('genres').innerHTML=[...GENRES.map(g=>`<button data-g="${g}">${g}</button>`),...TAGS.map(t=>`<button data-t="${t}">${t}</button>`)].join('');
 $('rails').innerHTML=RAILS.map(([t,,,sub],i)=>`<section><div class="sh"><h2>${t}</h2><div class="arrows"><button data-r="${i}" data-d="-1" aria-label="Scroll left">‹</button><button data-r="${i}" data-d="1" aria-label="Scroll right">›</button></div></div><p class="sub">${sub}</p><div class="rail" id="r${i}">${skels(8)}</div></section>`).join('');
 $('rails').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=$('r'+b.dataset.r);r.scrollBy({left:b.dataset.d*r.clientWidth*.9,behavior:'smooth'})});
-const CREATOR='';// AniList username of NextPanel's creator: their Top 20 is the "Creator's picks" row
-async function loadCreator(){if(!CREATOR)return;
-  try{const d=await gql(`query($n:String){User(name:$n){${FAVQ}}}`,{n:CREATOR});const ms=keep(d.User.favourites.manga.nodes).slice(0,20);
-    if(!ms.length)return;$('cp-rail').innerHTML=ms.map((m,i)=>card(m,'#'+(i+1)+' pick')).join('');$('cp-all').onclick=()=>location.hash='u-'+encodeURIComponent(CREATOR);$('cp-sec').hidden=false}catch{}
+// Creator's picks, in order. A number is an AniList id; a group shares a rank; a plain title is one AniList doesn't list yet.
+const CREATOR_PICKS=[[154836],[119701],[100568],['Hand Jumper'],[136087],[119174,131468],[187189],[86848],[86964],[186608]];
+async function loadCreator(){
+  try{const ids=CREATOR_PICKS.flat().filter(x=>typeof x==='number');
+    const d=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids){${CARD}}}}`,{ids});keep(d.Page.media);
+    for(const [id,n] of Object.entries({154836:'The Reincarnation of the Veteran Soldier',186608:'Star Ginseng Store'}))if(cache[id]&&!cache[id].title.english)cache[id].title.english=n;// AniList has no English title for these yet
+    $('cp-rail').innerHTML=CREATOR_PICKS.flatMap((g,i)=>g.map(x=>typeof x==='number'?(cache[x]?card(cache[x],'#'+(i+1)+' pick'):'')
+      :`<a class="card" href="https://www.webtoons.com/en/search?keyword=${encodeURIComponent(x)}" target="_blank" rel="noopener"><div class="cv" style="display:grid;place-items:center;padding:12px;text-align:center;font:400 28px/1.05 'Bebas Neue',Impact,sans-serif;background:linear-gradient(160deg,#3a1450,#12121c)">${esc(x)}</div><div class="t">${esc(x)}</div><div class="m">Find it on Webtoon</div><div class="why">#${i+1} pick</div></a>`)).join('');
+    $('cp-sec').hidden=false}catch{}
 }
 async function loadDiscover(){loadCreator();
   try{
