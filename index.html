@@ -47,7 +47,7 @@ nav a[aria-current]{color:var(--ink);background:var(--s2)}
 section{margin:34px 0}
 .sh{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
 h2{font-size:clamp(30px,4vw,40px)}
-.cpw{position:relative;flex:none}.cpc{position:absolute;top:6px;right:6px;display:flex;gap:4px;z-index:3}.cpc button{min-height:36px;width:36px;padding:0;background:#09090fdd}
+.cpw{position:relative;flex:none}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
 .chips button{flex:none;border-radius:999px;min-height:40px;padding:6px 16px}
 #adv{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}#adv h3{font-size:14px;color:var(--dim);margin:14px 0 8px;text-transform:uppercase;letter-spacing:.06em}#adv h3:first-child{margin-top:0}#adv .wrapc{display:flex;flex-wrap:wrap;gap:8px}#adv .wrapc button{border-radius:999px;min-height:40px;padding:6px 14px}#adv .go{display:flex;gap:8px;margin-top:16px;align-items:center;flex-wrap:wrap}#adv details{margin-bottom:6px}#adv summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px;box-sizing:border-box}#adv details .wrapc{padding-bottom:8px}#adv .note{margin:0;color:var(--dim);font-size:13px}
@@ -150,7 +150,6 @@ body.enonly .card:not(.isen){display:none}
         <select id="g-sort" aria-label="Sort"><option value="POPULARITY_DESC">Most popular</option><option value="SCORE_DESC">Top rated</option><option value="NICHE">Niche gems</option><option value="CHAPTERS_DESC">Most chapters</option><option value="TRENDING_DESC">Trending</option><option value="START_DATE_DESC">Newest</option><option value="TITLE_ENGLISH">A–Z</option></select></div></div>
         <div class="grid" id="g-grid"></div><div class="more"><button id="g-more">Load more</button></div></section>
       <section id="cp-sec" hidden><div class="sh"><h2>Creator's picks</h2><div class="arrows" id="cp-tools"></div></div>
-        <div id="cp-add" class="find" hidden style="margin:0 0 12px;max-width:420px"><input id="cp-q" type="search" placeholder="Add a manhwa to your picks…" aria-label="Add a manhwa to your picks" autocomplete="off"><div id="cp-hits" class="hitsbox"></div></div>
         <p class="sub">Hand-ranked top 10 from the person who built NextPanel</p><div class="rail" id="cp-rail"></div></section>
       <div id="rails"></div>
     </div>
@@ -253,28 +252,21 @@ $('rails').addEventListener('click',e=>{const a=e.target.closest('[data-all]');i
 const CREATOR_PICKS=[[154836],[119701],[100568],['Hand Jumper'],[136087],[119174,131468],[187189],[86848],[86964,100954,130229,108952,141778,98333,85174,108954,205558,102049,100002],[186608]];// #9 = all of Carnby Kim's work
 // Live picks come from the database (editable on the site by the creator); CREATOR_PICKS is the fallback.
 let cpAll=false;
-let CP=CREATOR_PICKS.map(g=>({ids:g.filter(x=>typeof x==='number'),titles:g.filter(x=>typeof x==='string')})),cpEdit=false,isCreator=false;
+let CP=CREATOR_PICKS.map(g=>({ids:g.filter(x=>typeof x==='number'),titles:g.filter(x=>typeof x==='string')})),isCreator=false;
 async function loadCreator(){
   try{const ids=CP.flatMap(g=>g.ids).filter(id=>!cache[id]?.genres);
     if(ids.length){const d=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids){${CARD}}}}`,{ids});keep(d.Page.media)}
     for(const [id,n] of Object.entries({154836:'The Reincarnation of the Veteran Soldier',186608:'Star Ginseng Store'}))if(cache[id]&&!cache[id].title.english)cache[id].title.english=n;// AniList has no English title for these yet
-    const ctl=(i,key)=>cpEdit?`<div class="cpc"><button data-cm="${i}" data-d="-1" aria-label="Move rank up" ${i?'':'disabled'}>↑</button><button data-cm="${i}" data-d="1" aria-label="Move rank down" ${i<CP.length-1?'':'disabled'}>↓</button><button data-cx="${esc(key)}" aria-label="Remove">×</button></div>`:'';
-    $('cp-rail').innerHTML=CP.flatMap((g,i)=>[...g.ids.map(x=>cache[x]?`<div class="cpw">${card(cache[x],'#'+(i+1)+' pick')}${ctl(i,i+':'+x)}</div>`:''),
-      ...g.titles.map(x=>`<div class="cpw"><a class="card" href="https://www.webtoons.com/en/search?keyword=${encodeURIComponent(x)}" target="_blank" rel="noopener"><div class="cv" style="display:grid;place-items:center;padding:12px;text-align:center;font:400 28px/1.05 'Bebas Neue',Impact,sans-serif;background:linear-gradient(160deg,#3a1450,#12121c)">${esc(x)}</div><div class="t">${esc(x)}</div><div class="m">Find it on Webtoon</div><div class="why">#${i+1} pick</div></a>${ctl(i,i+':'+x)}</div>`)]).join('')||'<p class="empty">No picks yet.</p>';
-    $('cp-tools').innerHTML=`<button id="cp-all" class="all">${cpAll?'Show less':'Show all'}</button>`+(isCreator?`<button id="cp-ed" class="${cpEdit?'p':''}" style="width:auto;padding:0 14px">${cpEdit?'Done':'Edit picks'}</button>`:'');
+    $('cp-rail').innerHTML=CP.flatMap((g,i)=>[...g.ids.map(x=>cache[x]?`<div class="cpw">${card(cache[x],'#'+(i+1)+' pick')}</div>`:''),
+      ...g.titles.map(x=>`<div class="cpw"><a class="card" href="https://www.webtoons.com/en/search?keyword=${encodeURIComponent(x)}" target="_blank" rel="noopener"><div class="cv" style="display:grid;place-items:center;padding:12px;text-align:center;font:400 28px/1.05 'Bebas Neue',Impact,sans-serif;background:linear-gradient(160deg,#3a1450,#12121c)">${esc(x)}</div><div class="t">${esc(x)}</div><div class="m">Find it on Webtoon</div><div class="why">#${i+1} pick</div></a></div>`)]).join('')||'<p class="empty">No picks yet.</p>';
+    $('cp-tools').innerHTML=`<button id="cp-all" class="all">${cpAll?'Show less':'Show all'}</button>`+(isCreator?`<button class="all" onclick="location.hash='top'">Edit in my Top 20</button>`:'');
     $('cp-rail').className=cpAll?'grid':'rail';
-    $('cp-add').hidden=!cpEdit;$('cp-sec').hidden=false}catch{}
+    $('cp-sec').hidden=false}catch{}
 }
 // The creator's Top 20 and Creator's picks are one list: saving one saves both.
 async function saveCP(){loadCreator();gTop=CP.flatMap(g=>g.ids).slice(0,20);if(view==='top'&&gUser)drawGTop(gUser.uid);
   try{await FB().set('creator/picks',{r:CP,t:Date.now(),uid:gUser.uid});await saveProfile()}catch{alertBox('Couldn\'t save your picks. Try again.')}}
-$('cp-sec').addEventListener('click',e=>{const b=e.target.closest('#cp-ed,#cp-all,[data-cm],[data-cx]');if(!b)return;e.stopPropagation();e.preventDefault();
-  if(b.id==='cp-all'){cpAll=!cpAll;loadCreator();return}
-  if(b.id==='cp-ed'){cpEdit=!cpEdit;loadCreator();return}
-  if(b.dataset.cm){const i=+b.dataset.cm,j=i+ +b.dataset.d;[CP[i],CP[j]]=[CP[j],CP[i]]}
-  else{const[i,...rest]=b.dataset.cx.split(':'),v=rest.join(':'),g=CP[+i];g.ids=g.ids.filter(x=>String(x)!==v);g.titles=g.titles.filter(x=>x!==v);if(!g.ids.length&&!g.titles.length)CP.splice(+i,1)}
-  saveCP()},true);
-searchBox($('cp-q'),$('cp-hits'),m=>{if(!CP.some(g=>g.ids.includes(m.id))){CP.push({ids:[m.id],titles:[]});saveCP()}});
+$('cp-sec').addEventListener('click',e=>{if(e.target.id==='cp-all'){cpAll=!cpAll;loadCreator()}});
 async function loadDiscover(){loadCreator();
   try{
     const q=RAILS.map(([,s,x],i)=>`r${i}:Page(perPage:20){media(${BASE},sort:${s}${x}){${CARD}}}`).join(' ');
@@ -356,7 +348,7 @@ function searchBox(inp,box,pick){let t;
   inp.addEventListener('keydown',e=>{if(e.key==='Escape')box.innerHTML=''});
 }
 searchBox($('q'),$('hits'),m=>open(m.id));
-document.addEventListener('click',e=>{if(!e.target.closest('.find'))document.querySelectorAll('#hits,#fy-hits,#cp-hits').forEach(b=>b.innerHTML='')});
+document.addEventListener('click',e=>{if(!e.target.closest('.find'))document.querySelectorAll('#hits,#fy-hits,#tp-hits').forEach(b=>b.innerHTML='')});
 
 /* ---------- detail ---------- */
 const clean=s=>(s||'').replace(/<[^>]*>/g,' ').replace(/\(Source:.*?\)/i,'').replace(/\s+/g,' ').trim();
@@ -607,8 +599,9 @@ async function drawGTop(uid){
   const rows=shown.flatMap((r,i)=>[...r.ids.map(id=>cache[id]).filter(m=>m?.genres).map(m=>`<li><span class="n">${i+1}</span><img alt="" src="${esc(m.coverImage?.large)}">
       <div><div class="tt" data-open="${m.id}">${esc(name(m))}</div><div class="m">${esc((m.genres||[]).slice(0,3).join(' · '))}${m.averageScore?` · ★ ${(m.averageScore/10).toFixed(1)}`:''}</div></div>${ctl(i,i+':'+m.id)}</li>`),
     ...r.titles.map(t=>`<li><span class="n">${i+1}</span><span></span><div><a class="tt" href="https://www.webtoons.com/en/search?keyword=${encodeURIComponent(t)}" target="_blank" rel="noopener">${esc(t)}</a><div class="m">Find it on Webtoon</div></div>${ctl(i,i+':'+t)}</li>`)]);
-  $('top-body').innerHTML=`<div class="profile"><img alt="" src="${esc(p.photo)}" referrerpolicy="no-referrer"><div><h2>${esc(p.name)}'s Top ${topN}</h2>${cr?'<p class="note" style="margin:4px 0 0">Same list as Creator\'s picks on Discover.</p>':''}<div class="row-btns" style="margin-top:8px">
-      <button data-n="10" class="${topN===10?'on':''}">Top 10</button><button data-n="20" class="${topN===20?'on':''}">Top 20</button><button id="cp">Copy share link</button>${own?'<button id="lo">Sign out</button>':''}</div></div></div>
+  $('top-body').innerHTML=`<div class="profile"><img alt="" src="${esc(p.photo)}" referrerpolicy="no-referrer"><div><h2>${esc(p.name)}'s ${topN===999?'full ranking':'Top '+topN}</h2>${cr?`<p class="note" style="margin:4px 0 0">${own?'Edits here update Creator\'s picks on Discover.':'Same list as Creator\'s picks on Discover.'}</p>`:''}<div class="row-btns" style="margin-top:8px">
+      <button data-n="10" class="${topN===10?'on':''}">Top 10</button><button data-n="20" class="${topN===20?'on':''}">Top 20</button>${cr?`<button data-n="999" class="${topN===999?'on':''}">All ${ranks.length}</button>`:''}<button id="cp">Copy share link</button>${own?'<button id="lo">Sign out</button>':''}</div></div></div>
+    ${own&&cr?'<div class="find" style="margin:0 0 12px;max-width:420px"><input id="tp-q" type="search" placeholder="Add a manhwa to your ranking…" aria-label="Add a manhwa to your ranking" autocomplete="off"><div id="tp-hits" class="hitsbox"></div></div>':''}
     ${rows.length?`<ol class="rank">${rows.join('')}</ol>`
     :`<p class="empty">${own?'Your ranking is empty. Open any manhwa and hit "Add to my Top 20", or start from your likes.':'No manhwa in this ranking yet.'}</p>
       ${own&&Object.values(lib).some(x=>x.like===1)?'<div class="row-btns"><button class="p" data-fill="likes">Start from my liked manhwa</button></div>':''}`}`;
@@ -616,6 +609,7 @@ async function drawGTop(uid){
   tb.querySelectorAll('[data-fill]').forEach(b=>b.onclick=async()=>{gTop=Object.values(lib).filter(x=>x.like===1).sort((a,c)=>(c.t||0)-(a.t||0)).map(x=>x.id).slice(0,20);
     if(cr){CP=gTop.map(id=>({ids:[id],titles:[]}));return saveCP()}drawGTop(uid);try{await saveProfile()}catch{alertBox('Couldn\'t save. Try again.')}});
   tb.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{topN=+b.dataset.n;drawGTop(uid)});
+  if(own&&cr)searchBox($('tp-q'),$('tp-hits'),m=>{if(!CP.some(g=>g.ids.includes(m.id))){CP.push({ids:[m.id],titles:[]});saveCP()}});
   tb.querySelector('#cp').onclick=e=>navigator.clipboard?.writeText(link).then(()=>e.target.textContent='Link copied',()=>e.target.textContent=link);
   if(own){tb.querySelector('#lo').onclick=()=>FB().signOut();
     tb.onclick=async e=>{const mv=e.target.closest('[data-mv]'),rm=e.target.closest('[data-rm]');
