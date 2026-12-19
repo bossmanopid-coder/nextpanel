@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NextPanel: find your next manhwa</title>
+<meta name="description" content="Tell NextPanel the manhwa you loved and get 5 picks you'll actually like, with legal places to read them and a free reading tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0a14;--card:#17132a;--ink:#f3f0ff;--dim:#a79fc4;--acc:#ff3d6e;--sup:#7b5cff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+header{background:linear-gradient(160deg,#2a1450,#0c0a14 70%);padding:40px 16px 28px}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font:400 clamp(40px,8vw,72px)/1 Anton,Impact,sans-serif;margin:0 0 8px;letter-spacing:.5px}
+h1 b{color:var(--acc);font-weight:400}
+.lead{color:var(--dim);margin:0 0 22px;max-width:60ch}
+.box{background:var(--card);border-radius:16px;padding:18px;border:1px solid #2b2448}
+label{font-weight:600;display:block;margin-bottom:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1 1 220px;font:16px Inter,sans-serif;padding:12px 14px;border-radius:10px;border:1px solid #3a3260;background:#0f0c1c;color:var(--ink);min-height:44px}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:10px 18px;border-radius:10px;border:0;background:var(--acc);color:#fff;cursor:pointer}
+button.ghost{background:#2b2448}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--sup);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+#sugg{list-style:none;margin:8px 0 0;padding:0}
+#sugg li button{width:100%;text-align:left;background:#0f0c1c;border:1px solid #2b2448;margin-top:6px;font-weight:400}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{background:var(--sup);border-radius:999px;padding:6px 6px 6px 14px;display:flex;align-items:center;gap:6px;font-weight:600}
+.chip button{min-height:32px;padding:2px 10px;background:#0006}
+main{padding:24px 16px 60px}
+h2{font:400 32px/1.1 Anton,Impact,sans-serif;margin:28px 0 14px;letter-spacing:.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
+.pick{background:var(--card);border-radius:16px;overflow:hidden;display:grid;grid-template-columns:110px minmax(0,1fr);border:1px solid #2b2448}
+.pick img{width:110px;height:100%;min-height:160px;object-fit:cover;background:#2b2448}
+.pick .in{padding:12px 14px}
+.pick h3{margin:0 0 4px;font-size:17px;line-height:1.25}
+.meta{color:var(--dim);font-size:13px}
+.why{font-size:13px;color:#ffc2d1;margin:6px 0}
+.desc{font-size:14px;color:#d6d0ec;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;margin:6px 0}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.acts a,.acts button{font-size:14px;min-height:36px;padding:6px 12px;border-radius:8px;text-decoration:none;background:#2b2448;display:inline-flex;align-items:center}
+.acts .legal{background:#1e7a4f}
+.status{color:var(--dim);margin:14px 0 0;min-height:1.5em}
+table{width:100%;border-collapse:collapse}
+td,th{padding:10px 8px;border-bottom:1px solid #2b2448;text-align:left}
+td.n{white-space:nowrap}
+td.n button{min-height:36px;padding:4px 12px;background:#2b2448}
+.empty{color:var(--dim)}
+footer{color:var(--dim);font-size:13px;padding:24px 16px;text-align:center}
+@media(prefers-reduced-motion:no-preference){.pick{animation:up .35s ease both}@keyframes up{from{opacity:0;transform:translateY(8px)}}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Next<b>Panel</b></h1>
+  <p class="lead">Tell it the manhwa you loved. Get 5 picks you'll actually like, where to read them legally, and a tracker so you never lose your chapter.</p>
+  <div class="box">
+    <label for="q">Add manhwa you loved (up to 5)</label>
+    <form id="f" class="row"><input id="q" autocomplete="off" placeholder="e.g. Solo Leveling, Omniscient Reader"><button id="find" type="button" disabled>Find my next read</button></form>
+    <ul id="sugg"></ul>
+    <div id="seeds" class="chips"></div>
+    <p id="st" class="status" role="status"></p>
+  </div>
+</div></header>
+<main><div class="wrap">
+  <section id="res" hidden><h2>Your next reads</h2><div id="picks" class="grid"></div>
+    <div class="acts" style="margin-top:14px"><button id="more" class="ghost" type="button">Show 5 more</button></div></section>
+  <section><h2>My reading list</h2><div id="list"></div></section>
+</div></main>
+<footer>Data from <a href="https://anilist.co">AniList</a>. NextPanel only links to official reading sites.</footer>
+<script>
+{
+const API='https://graphql.anilist.co';
+const LEGAL=['webtoon','tapas','tappytoon','lezhin','manta','pocket comics','kakaopage','kakao webtoon','naver webtoon','bomtoon','toomics','comikey','yen press','ize press','inkr','tapas.io','line webtoon','webtoons'];
+const F='id isAdult countryOfOrigin title{english romaji} coverImage{large} genres averageScore chapters status description(asHtml:false) siteUrl externalLinks{site url}';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const name=m=>m.title.english||m.title.romaji;
+let seeds=[],ranked=[],shown=0;
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch{return[]}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let list=load('np-list');
+
+async function gql(query,variables){
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query,variables})});
+  if(!r.ok)throw new Error('AniList '+r.status);
+  const j=await r.json();if(j.errors)throw new Error(j.errors[0].message);return j.data;
+}
+
+let t;
+$('q').addEventListener('input',()=>{clearTimeout(t);const s=$('q').value.trim();if(s.length<2){$('sugg').innerHTML='';return}
+  t=setTimeout(async()=>{try{
+    const d=await gql(`query($s:String){Page(perPage:6){media(search:$s,type:MANGA,countryOfOrigin:"KR",isAdult:false){id title{english romaji} genres}}}`,{s});
+    $('sugg').innerHTML=d.Page.media.map(m=>`<li><button type="button" data-id="${m.id}" data-n="${esc(name(m))}">${esc(name(m))}</button></li>`).join('')||'<li class="empty">No manhwa found with that name.</li>';
+  }catch(e){$('st').textContent='Search failed. Check your connection and try again.'}},300)});
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('sugg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||seeds.length>=5||seeds.some(s=>s.id==b.dataset.id))return;
+  seeds.push({id:+b.dataset.id,n:b.dataset.n});$('q').value='';$('sugg').innerHTML='';drawSeeds()});
+$('seeds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;seeds=seeds.filter(s=>s.id!=b.dataset.id);drawSeeds()});
+function drawSeeds(){$('seeds').innerHTML=seeds.map(s=>`<span class="chip">${esc(s.n)}<button type="button" data-id="${s.id}" aria-label="Remove ${esc(s.n)}">×</button></span>`).join('');$('find').disabled=!seeds.length}
+
+// Rank: titles recommended by several of your picks, by many readers, sharing your genres, rise to the top.
+function rank(recSets,seedGenres){
+  const pool={},skip=new Set([...seeds.map(s=>s.id),...list.map(x=>x.id)]);
+  recSets.forEach(({from,nodes})=>nodes.forEach(({rating,mediaRecommendation:m})=>{
+    if(!m||m.isAdult||m.countryOfOrigin!=='KR'||skip.has(m.id))return;
+    const p=pool[m.id]??={m,s:0,from:new Set()};p.s+=1+Math.log1p(Math.max(rating,0));p.from.add(from)}));
+  return Object.values(pool).map(p=>{const g=p.m.genres.filter(x=>seedGenres.has(x)).length;p.s+=g*.3+(p.m.averageScore||60)/50;return p}).sort((a,b)=>b.s-a.s);
+}
+
+$('find').addEventListener('click',async()=>{
+  $('find').disabled=true;$('st').textContent='Finding your next reads…';
+  try{
+    const recSets=[],seedGenres=new Set();
+    for(const s of seeds){
+      const d=await gql(`query($id:Int){Media(id:$id){genres recommendations(sort:RATING_DESC,perPage:25){nodes{rating mediaRecommendation{${F}}}}}}`,{id:s.id});
+      d.Media.genres.forEach(g=>seedGenres.add(g));recSets.push({from:s.n,nodes:d.Media.recommendations.nodes});
+    }
+    ranked=rank(recSets,seedGenres);
+    if(ranked.length<10){// few fan recs: top up with popular manhwa in your genres
+      const d=await gql(`query($g:[String]){Page(perPage:30){media(type:MANGA,countryOfOrigin:"KR",isAdult:false,genre_in:$g,sort:POPULARITY_DESC){${F}}}}`,{g:[...seedGenres].slice(0,3)});
+      const have=new Set([...ranked.map(p=>p.m.id),...seeds.map(s=>s.id),...list.map(x=>x.id)]);
+      d.Page.media.filter(m=>!have.has(m.id)).forEach(m=>ranked.push({m,s:0,from:new Set()}));
+    }
+    shown=0;$('picks').innerHTML='';showMore();$('res').hidden=false;$('st').textContent='';
+    $('res').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  }catch(e){$('st').textContent='Something went wrong talking to AniList. Wait a minute and try again.'}
+  $('find').disabled=!seeds.length;
+});
+
+function card(p){const m=p.m,legal=(m.externalLinks||[]).filter(l=>LEGAL.some(s=>l.site.toLowerCase().includes(s)));
+  const why=p.from.size?`Because you liked ${[...p.from].map(esc).join(' and ')}`:'Popular in your genres';
+  const desc=esc((m.description||'').replace(/<[^>]*>/g,'').replace(/\(Source:.*?\)/i,''));
+  const added=list.some(x=>x.id===m.id);
+  return `<article class="pick"><img alt="" loading="lazy" src="${esc(m.coverImage.large)}"><div class="in">
+  <h3>${esc(name(m))}</h3><div class="meta">${esc(m.genres.slice(0,3).join(' · '))}${m.averageScore?` · ${m.averageScore}%`:''}${m.chapters?` · ${m.chapters} ch`:''} · ${esc((m.status||'').toLowerCase().replace('_',' '))}</div>
+  <div class="why">${why}</div><p class="desc">${desc}</p>
+  <div class="acts">${legal.slice(0,2).map(l=>`<a class="legal" href="${esc(l.url)}" target="_blank" rel="noopener">Read on ${esc(l.site)}</a>`).join('')}
+  <a href="${esc(m.siteUrl)}" target="_blank" rel="noopener">Details</a>
+  <button type="button" data-add="${m.id}" ${added?'disabled':''}>${added?'On your list':'+ My list'}</button></div></div></article>`}
+
+function showMore(){const next=ranked.slice(shown,shown+5);shown+=next.length;
+  $('picks').insertAdjacentHTML('beforeend',next.map(card).join('')||'<p class="empty">No more picks. Add another manhwa you loved for fresh ones.</p>');
+  $('more').hidden=shown>=ranked.length}
+$('more').addEventListener('click',showMore);
+$('picks').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const p=ranked.find(p=>p.m.id==b.dataset.add);
+  list.unshift({id:p.m.id,n:name(p.m),url:p.m.siteUrl,ch:0});save('np-list',list);b.disabled=true;b.textContent='On your list';drawList()});
+
+function drawList(){$('list').innerHTML=list.length?`<table><thead><tr><th>Title</th><th>Chapter</th><th></th></tr></thead><tbody>${list.map((x,i)=>`<tr><td><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.n)}</a></td>
+  <td class="n"><button type="button" data-i="${i}" data-d="-1" aria-label="One chapter back">−</button> <b>${x.ch}</b> <button type="button" data-i="${i}" data-d="1" aria-label="One chapter forward">+</button></td>
+  <td><button type="button" class="ghost" data-del="${i}" style="min-height:36px;padding:4px 12px">Remove</button></td></tr>`).join('')}</tbody></table>`
+  :'<p class="empty">Nothing yet. Hit "+ My list" on a pick and track your chapter here. It saves in this browser.</p>'}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.del!=null)list.splice(+b.dataset.del,1);else list[+b.dataset.i].ch=Math.max(0,list[+b.dataset.i].ch+ +b.dataset.d);
+  save('np-list',list);drawList()});
+drawList();
+}
+</script>
+</body>
+</html>
