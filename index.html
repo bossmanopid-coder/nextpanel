@@ -49,7 +49,7 @@ section{margin:34px 0}
 h2{font-size:clamp(30px,4vw,40px)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
 .chips button{flex:none;border-radius:999px;min-height:40px;padding:6px 16px}
-#adv{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}#adv h3{font-size:14px;color:var(--dim);margin:14px 0 8px;text-transform:uppercase;letter-spacing:.06em}#adv h3:first-child{margin-top:0}#adv .wrapc{display:flex;flex-wrap:wrap;gap:8px}#adv .wrapc button{border-radius:999px;min-height:40px;padding:6px 14px}#adv .go{display:flex;gap:8px;margin-top:16px;align-items:center;flex-wrap:wrap}#adv .note{margin:0;color:var(--dim);font-size:13px}
+#adv{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}#adv h3{font-size:14px;color:var(--dim);margin:14px 0 8px;text-transform:uppercase;letter-spacing:.06em}#adv h3:first-child{margin-top:0}#adv .wrapc{display:flex;flex-wrap:wrap;gap:8px}#adv .wrapc button{border-radius:999px;min-height:40px;padding:6px 14px}#adv .go{display:flex;gap:8px;margin-top:16px;align-items:center;flex-wrap:wrap}#adv details{margin-bottom:6px}#adv summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px;box-sizing:border-box}#adv details .wrapc{padding-bottom:8px}#adv .note{margin:0;color:var(--dim);font-size:13px}
 .rail{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(132px,16vw,180px);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;scrollbar-width:thin}
 .rail>*{scroll-snap-align:start}
 .arrows{display:flex;gap:6px}.arrows button{width:44px;padding:0}.arrows .all{width:auto;padding:0 14px}
@@ -146,7 +146,7 @@ body.enonly .card:not(.isen){display:none}
       <div id="adv" hidden></div><label class="eng"><input type="checkbox" id="enonly"> Only show manhwa with an official English release</label></section>
       <section id="g-sec" hidden><div class="sh"><h2 id="g-title"></h2>
         <div class="row-btns"><button id="g-back">← Back</button>
-        <select id="g-sort" aria-label="Sort"><option value="POPULARITY_DESC">Most popular</option><option value="SCORE_DESC">Top rated</option><option value="NICHE">Niche gems</option><option value="CHAPTERS_DESC">Most chapters</option><option value="TRENDING_DESC">Trending</option><option value="START_DATE_DESC">Newest</option></select></div></div>
+        <select id="g-sort" aria-label="Sort"><option value="POPULARITY_DESC">Most popular</option><option value="SCORE_DESC">Top rated</option><option value="NICHE">Niche gems</option><option value="CHAPTERS_DESC">Most chapters</option><option value="TRENDING_DESC">Trending</option><option value="START_DATE_DESC">Newest</option><option value="TITLE_ENGLISH">A–Z</option></select></div></div>
         <div class="grid" id="g-grid"></div><div class="more"><button id="g-more">Load more</button></div></section>
       <section id="cp-sec" hidden><div class="sh"><h2>Creator's picks</h2><div class="arrows"></div></div>
         <p class="sub">Hand-ranked top 10 from the person who built NextPanel</p><div class="rail" id="cp-rail"></div></section>
@@ -274,13 +274,24 @@ const ONE=[['Length','len',[['50+ chapters',',chapters_greater:49'],['100+ chapt
   ['Status','st',[['Ongoing',',status:RELEASING'],['Completed',',status:FINISHED'],['On hiatus',',status:HIATUS'],['Axed',',status:CANCELLED']]],
   ['Vibe','vibe',[['Niche gems',',popularity_lesser:8000'],['Big hits',',popularity_greater:20000'],['New (2023+)',',startDate_greater:20230101'],['Classics (before 2018)',',startDate_lesser:20180101']]],
   ['Score','sc',[['7+',',averageScore_greater:69'],['8+',',averageScore_greater:79']]]];
-let adv={g:new Set(),t:new Set()};
+let adv={g:new Set(),t:new Set()},TAGG=null,openG=new Set(['Popular in manhwa']),tq='';
+// AniList's full topic list, grouped wide to specific. Adult tags never shown.
+const TGROUP=[['Story','Theme-Action|Theme-Fantasy|Theme-Romance|Theme-Drama|Theme-Comedy|Theme-Sci-Fi|Theme-Sci-Fi-Mecha|Theme-Slice of Life'],['Setting & world','Setting-Universe|Setting-Time|Setting-Scene'],
+  ['Main character','Cast-Main Cast'],['Character traits','Cast-Traits'],['Sports & games','Theme-Game|Theme-Game-Sport|Theme-Game-Card & Board Game'],['Jobs, groups & other themes','Theme-Other|Theme-Other-Organisations|Theme-Other-Vehicle|Theme-Arts|Theme-Arts-Music'],['Audience & format','Demographic|Technical']];
+async function loadTags(){if(TAGG)return;try{const d=await gql('{MediaTagCollection{name category isAdult}}');const all=d.MediaTagCollection.filter(t=>!t.isAdult);
+  TAGG=TGROUP.map(([l,cats])=>{const cs=cats.split('|');return[l,all.filter(t=>cs.includes(t.category)).map(t=>t.name).sort((a,b)=>a.localeCompare(b))]});drawAdv();filterTags()}catch{}}
+const AZ=a=>[...a].sort((x,y)=>x.localeCompare(y));
 function drawAdv(){const c=(arr,key)=>arr.map(x=>`<button data-k="${key}" data-v="${esc(x)}" class="${adv[key].has(x)?'on':''}" aria-pressed="${adv[key].has(x)}">${esc(x)}</button>`).join('');
-  $('adv').innerHTML=`<h3>Genres (pick any, results match all)</h3><div class="wrapc">${c(GENRES,'g')}</div>
-    <h3>Topics</h3><div class="wrapc">${c(TOPICS,'t')}</div>
+  const grp=[['Popular in manhwa',AZ(TOPICS)],...(TAGG||[])];
+  $('adv').innerHTML=`<h3>Genres (pick any, results match all)</h3><div class="wrapc">${c(AZ(GENRES),'g')}</div>
+    <h3>Topics${adv.t.size?` · ${adv.t.size} picked: ${esc([...adv.t].join(', '))}`:''}</h3><input id="tq" type="search" placeholder="Find a topic (e.g. idol, food, vampire)" aria-label="Find a topic" value="${esc(tq)}" style="width:100%;max-width:420px;margin-bottom:8px">
+    ${grp.map(([l,arr])=>`<details data-gl="${esc(l)}" ${openG.has(l)||tq?'open':''}><summary>${esc(l)} (${arr.length})</summary><div class="wrapc">${c(arr,'t')}</div></details>`).join('')}${TAGG?'':'<p class="note">Loading more topics…</p>'}
     ${ONE.map(([l,k,opts])=>`<h3>${l}</h3><div class="wrapc">${opts.map(([n],i)=>`<button data-one="${k}" data-i="${i}" class="${adv[k]===i?'on':''}" aria-pressed="${adv[k]===i}">${n}</button>`).join('')}</div>`).join('')}
     <div class="go"><button class="p" id="adv-go">Find manhwa</button><button id="adv-clear">Clear</button><p class="note">Chapter counts only cover series with a known total, so very new ongoing ones can drop out of the length filter.</p></div>`}
-$('adv-btn').onclick=()=>{const o=$('adv').hidden;$('adv').hidden=!o;$('adv-btn').setAttribute('aria-expanded',o);if(o)drawAdv()};
+$('adv-btn').onclick=()=>{const o=$('adv').hidden;$('adv').hidden=!o;$('adv-btn').setAttribute('aria-expanded',o);if(o){drawAdv();loadTags();filterTags()}};
+function filterTags(){const q=tq.toLowerCase();$('adv').querySelectorAll('details').forEach(d=>{let n=0;d.querySelectorAll('button').forEach(b=>{const hit=!q||b.dataset.v.toLowerCase().includes(q);b.hidden=!hit;n+=hit});d.hidden=!n})}
+$('adv').addEventListener('input',e=>{if(e.target.id==='tq'){tq=e.target.value;$('adv').querySelectorAll('details').forEach(d=>d.open=!!tq||openG.has(d.dataset.gl));filterTags()}});
+$('adv').addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.gl&&!tq)d.open?openG.add(d.dataset.gl):openG.delete(d.dataset.gl)},true);
 $('adv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.k){const s=adv[b.dataset.k],v=b.dataset.v;s.has(v)?s.delete(v):s.add(v)}
   else if(b.dataset.one){const k=b.dataset.one,i=+b.dataset.i;adv[k]=adv[k]===i?undefined:i}
@@ -290,7 +301,7 @@ $('adv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     for(const[,k,opts]of ONE)if(adv[k]!==undefined){x+=opts[adv[k]][1];lab.push(opts[adv[k]][0])}
     if(adv.vibe===0&&adv.sc===undefined)x+=',averageScore_greater:69';// niche alone still skips the unreadable ones
     showGrid(lab.join(' + ')||'Everything',x,adv.vibe===0?'SCORE_DESC':'POPULARITY_DESC');return}
-  drawAdv()});
+  drawAdv();filterTags()});
 
 let gState={};
 $('genres').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
