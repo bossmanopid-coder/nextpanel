@@ -53,6 +53,13 @@ h2{font-size:clamp(30px,4vw,40px)}
 .arrows{display:flex;gap:6px}.arrows button{width:44px;padding:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,160px),1fr));gap:16px}
 .card{all:unset;cursor:pointer;display:block;border-radius:12px}
+.qa{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-around;gap:4px;padding:28px 6px 8px;background:linear-gradient(0deg,#000e,#0000);opacity:0;transition:opacity .15s}
+.card:hover .qa,.card:focus-within .qa{opacity:1}
+@media(hover:none){.qa{opacity:1;padding-top:18px}}
+.qa button{all:unset;cursor:pointer;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#1c1c2bdd;color:#fff}
+.qa button:hover{background:#3a3a55}.qa button:focus-visible{outline:3px solid var(--cy)}
+.qa button.on{background:var(--ink);color:var(--bg)}.qa button.on[data-q=dislike]{background:var(--acc);color:#fff}
+.qa svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .card .cv{position:relative;aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:var(--s2)}
 .card img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s}
 .card:hover img{transform:scale(1.05)}
@@ -186,14 +193,24 @@ try{lib=JSON.parse(localStorage.getItem('np-lib'))||{};
 const saveLib=()=>{try{localStorage.setItem('np-lib',JSON.stringify(lib))}catch{}};
 const ent=m=>lib[m.id]??={id:m.id,n:name(m),cover:m.coverImage?.large,like:0,want:false,mark:false,ch:0};
 function setLib(m,patch){const e=ent(m);Object.assign(e,patch,{n:name(m),cover:m.coverImage?.large,t:Date.now()});
-  if(!e.like&&!e.want&&!e.mark)delete lib[m.id];saveLib()}
+  if(!e.like&&!e.want&&!e.mark&&!e.done)delete lib[m.id];saveLib()}
 
 /* ---------- cards ---------- */
 const stLabel=s=>({RELEASING:'Ongoing',FINISHED:'Completed',HIATUS:'Hiatus',NOT_YET_RELEASED:'Soon',CANCELLED:'Cancelled'}[s]||'');
 function card(m,why){const e=lib[m.id];
-  return `<button class="card${isEN(m)?' isen':''}" data-id="${m.id}"><div class="cv"><img loading="lazy" alt="" src="${esc(m.coverImage?.large)}">${isEN(m)?'<span class="en">EN</span>':''}
-  ${m.averageScore?`<span class="sc">★ ${(m.averageScore/10).toFixed(1)}</span>`:''}${e?.mark?'<span class="st">Reading</span>':e?.want?'<span class="st">Want</span>':''}</div>
-  <div class="t">${esc(name(m))}</div><div class="m">${esc((m.genres||[]).slice(0,2).join(' · '))}${m.chapters?` · ${m.chapters} ch`:''}</div>${why?`<div class="why">${esc(why)}</div>`:''}</button>`}
+  return `<div class="card${isEN(m)?' isen':''}" data-id="${m.id}" role="button" tabindex="0" aria-label="${esc(name(m))}"><div class="cv"><img loading="lazy" alt="" src="${esc(m.coverImage?.large)}">${isEN(m)?'<span class="en">EN</span>':''}
+  ${m.averageScore?`<span class="sc">★ ${(m.averageScore/10).toFixed(1)}</span>`:''}${e?.mark?'<span class="st">Reading</span>':e?.want?'<span class="st">Want</span>':''}${qa(m.id)}</div>
+  <div class="t">${esc(name(m))}</div><div class="m">${esc((m.genres||[]).slice(0,2).join(' · '))}${m.chapters?` · ${m.chapters} ch`:''}</div>${why?`<div class="why">${esc(why)}</div>`:''}</div>`}
+// quick actions on the cover, so readers don't have to open the page
+const ICON={done:'<path d="M4 12l5 5L20 6"/>',mark:'<path d="M6 3h12v18l-6-4-6 4z"/>',like:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',dislike:'<path d="M6 6l12 12M18 6L6 18"/>'};
+const QL={done:'Already read',mark:'Bookmark',like:'Like',dislike:'Not for me'};
+const qOn=(k,e)=>!!e&&(k==='like'?e.like===1:k==='dislike'?e.like===-1:!!e[k]);
+function qa(id){const e=lib[id];return `<span class="qa">${Object.keys(ICON).map(k=>`<button data-q="${k}" class="${qOn(k,e)?'on':''}" aria-pressed="${qOn(k,e)}" aria-label="${QL[k]}" title="${QL[k]}"><svg viewBox="0 0 24 24">${ICON[k]}</svg></button>`).join('')}</span>`}
+document.addEventListener('click',e=>{const b=e.target.closest('.qa button');if(!b)return;e.stopPropagation();
+  const id=+b.closest('.card').dataset.id,m=cache[id],en=lib[id]||{},k=b.dataset.q;
+  setLib(m,k==='like'?{like:en.like===1?0:1}:k==='dislike'?{like:en.like===-1?0:-1,want:false}:k==='done'?{done:!en.done,mark:false,want:false}:{mark:!en.mark,want:false,done:false});
+  document.querySelectorAll(`.card[data-id="${id}"] .qa`).forEach(q=>q.outerHTML=qa(id));refreshViews()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches?.('.card[data-id]'))open(+e.target.dataset.id)});
 const skels=n=>Array.from({length:n},()=>'<div class="skel"></div>').join('');
 document.addEventListener('click',e=>{const c=e.target.closest('.card[data-id]');if(c)open(+c.dataset.id)});
 
@@ -295,6 +312,7 @@ function drawDetail(m,recs){cur=m;const e=lib[m.id]||{};
       <button data-a="dislike" class="${e.like===-1?'on':''}" aria-pressed="${e.like===-1}">✕ Not for me</button>
       <button data-a="want" class="${e.want?'on':''}" aria-pressed="${!!e.want}">${e.want?'✓ Want to read':'+ Want to read'}</button>
       <button data-a="mark" class="${e.mark?'on':''}" aria-pressed="${!!e.mark}">${e.mark?'✓ Bookmarked':'Bookmark'}</button>
+      <button data-a="done" class="${e.done?'on':''}" aria-pressed="${!!e.done}">${e.done?'✓ Already read':'Already read'}</button>
       ${e.mark?`<span class="step"><button data-a="ch-" aria-label="Previous chapter">−</button><label>Ch <input id="chin" inputmode="numeric" value="${e.ch||0}" aria-label="Chapter you're on"></label><button data-a="ch+" aria-label="Next chapter">+</button></span>`:''}
       ${me?`<button data-a="fav" class="${myFav.has(m.id)?'on':''}" aria-pressed="${myFav.has(m.id)}">${myFav.has(m.id)?'✓ In my Top 20':'★ Add to my Top 20'}</button>`:''}
       <button data-a="share">Copy link</button>
@@ -315,7 +333,8 @@ $('dlg').addEventListener('click',e=>{
   if(a==='like')setLib(m,{like:en.like===1?0:1});
   if(a==='dislike')setLib(m,{like:en.like===-1?0:-1,want:false});
   if(a==='want')setLib(m,{want:!en.want});
-  if(a==='mark')setLib(m,{mark:!en.mark,want:false});
+  if(a==='mark')setLib(m,{mark:!en.mark,want:false,done:false});
+  if(a==='done')setLib(m,{done:!en.done,mark:false,want:false});
   if(a==='ch-'||a==='ch+')setLib(m,{ch:Math.max(0,(en.ch||0)+(a==='ch+'?1:-1))});
   if(a==='fav'){toggleFav(m).then(()=>drawDetail(m,[...$('det').querySelectorAll('.rail .card')].map(c=>cache[c.dataset.id])));return}
   if(a==='share'){navigator.clipboard?.writeText(location.href).then(()=>b.textContent='Link copied',()=>b.textContent='Copy failed');return}
@@ -352,11 +371,11 @@ function showPicks(n){const nx=picks.slice(shown,shown+n);shown+=nx.length;
   $('fy-grid').insertAdjacentHTML('beforeend',nx.map(p=>card(p.m,'Because you liked '+[...new Set(p.from)].slice(0,2).join(' & '))).join(''));$('fy-more').hidden=shown>=picks.length}
 
 /* ---------- library ---------- */
-const LT=[['mark','Bookmarked'],['want','Want to read'],['like','Liked'],['dislike','Not for me']];
+const LT=[['mark','Bookmarked'],['done','Already read'],['want','Want to read'],['like','Liked'],['dislike','Not for me']];
 let lt='mark';
 function drawLib(){
   const all=Object.values(lib).sort((a,b)=>(b.t||0)-(a.t||0));
-  const f={mark:x=>x.mark,want:x=>x.want,like:x=>x.like===1,dislike:x=>x.like===-1};
+  const f={mark:x=>x.mark,done:x=>x.done,want:x=>x.want,like:x=>x.like===1,dislike:x=>x.like===-1};
   $('ltabs').innerHTML=LT.map(([k,l])=>`<button data-lt="${k}" class="${k===lt?'on':''}">${l} (${all.filter(f[k]).length})</button>`).join('');
   const items=all.filter(f[lt]);
   $('l-grid').innerHTML=items.map(x=>`<button class="card" data-id="${x.id}"><div class="cv"><img loading="lazy" alt="" src="${esc(x.cover)}">${x.mark?`<span class="st">Ch ${x.ch||0}</span>`:''}</div><div class="t">${esc(x.n)}</div></button>`).join('')
