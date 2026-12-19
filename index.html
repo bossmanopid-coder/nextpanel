@@ -93,6 +93,9 @@ dialog::backdrop{background:#000b}
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .tags button{min-height:34px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:500}
 .desc{color:#dcdaf0;max-width:75ch}
+.rev{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0;max-width:720px}
+.rev h3{margin:0 0 10px;font-size:18px}.rev textarea{width:100%;min-height:110px;font:16px/1.5 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;resize:vertical}
+.rev .row-btns{align-items:center}
 @media(max-width:560px){.dhead{grid-template-columns:110px minmax(0,1fr);gap:14px}.dhead h1{margin-top:118px;font-size:32px}.dban{height:180px}}
 /* library */
 .ltabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
@@ -318,6 +321,7 @@ function drawDetail(m,recs){cur=m;const e=lib[m.id]||{};
       <button data-a="share">Copy link</button>
     </div>
     <div class="tags">${(m.genres||[]).map(g=>`<button data-gg="${esc(g)}">${esc(g)}</button>`).join('')}${tags.map(t=>`<button data-tt="${esc(t.name)}">${esc(t.name)}</button>`).join('')}</div>
+    ${e.done?revBox(e):''}
     <p class="desc">${esc(clean(m.description))||'No description yet.'}</p>
     <section><div class="sh"><h2>More like this</h2></div><div class="rail">${recs?recs.map(r=>card(r)).join('')||'<p class="empty">No similar picks yet.</p>':skels(6)}</div></section>
   </div>`;
@@ -340,6 +344,16 @@ $('dlg').addEventListener('click',e=>{
   if(a==='share'){navigator.clipboard?.writeText(location.href).then(()=>b.textContent='Link copied',()=>b.textContent='Copy failed');return}
   const recs=[...$('det').querySelectorAll('.rail .card')].map(c=>cache[c.dataset.id]);drawDetail(m,recs);refreshViews();
 });
+// Review shown once a reader marks it Already read. shortcut: saved in this browser only; public reviews need the shared database
+const VERD=[['loved','Loved it'],['ok','It was ok'],['nope','Didn\'t like it']];
+function revBox(e){const r=e.rev||{};return `<div class="rev"><h3>Your review</h3><div class="row-btns">${VERD.map(([k,l])=>`<button data-v="${k}" class="${r.v===k?'on':''}" aria-pressed="${r.v===k}">${l}</button>`).join('')}</div>
+  <textarea id="revt" maxlength="2000" placeholder="What did you think? Best arc, worst moment, would you recommend it?" aria-label="Your review">${esc(r.text||'')}</textarea>
+  <div class="row-btns"><button data-pub="0" class="${r.pub?'':'on'}" aria-pressed="${!r.pub}">Private</button><button data-pub="1" class="${r.pub?'on':''}" aria-pressed="${!!r.pub}">Public</button><button class="p" id="revs">Save review</button></div>
+  <p class="note">${r.pub?'Public reviews show to everyone once NextPanel accounts launch. Until then it saves on this device.':'Only you can see this. It saves on this device.'}</p></div>`}
+$('dlg').addEventListener('click',e=>{if(!cur)return;const en=lib[cur.id];if(!en)return;const r=en.rev||(en.rev={});
+  const v=e.target.closest('[data-v]'),pb=e.target.closest('[data-pub]');
+  if(v){r.v=r.v===v.dataset.v?'':v.dataset.v}else if(pb){r.pub=pb.dataset.pub==='1'}else if(e.target.id==='revs'){r.text=$('revt').value.trim();r.t=Date.now();saveLib();e.target.textContent='Saved';return}else return;
+  r.text=$('revt').value;saveLib();const box=$('det').querySelector('.rev');box.outerHTML=revBox(en)});
 $('dlg').addEventListener('change',e=>{if(e.target.id==='chin'&&cur){setLib(cur,{ch:Math.max(0,parseInt(e.target.value)||0)});refreshViews()}});
 $('dlg').addEventListener('close',()=>{if(location.hash.startsWith('#t-'))history.replaceState(null,'',`#${view}`)});
 
