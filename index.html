@@ -252,6 +252,7 @@ $('rails').addEventListener('click',e=>{const a=e.target.closest('[data-all]');i
 // Creator's picks, in order. A number is an AniList id; a group shares a rank; a plain title is one AniList doesn't list yet.
 const CREATOR_PICKS=[[154836],[119701],[100568],['Hand Jumper'],[136087],[119174,131468],[187189],[86848],[86964,100954,130229,108952,141778,98333,85174,108954,205558,102049,100002],[186608]];// #9 = all of Carnby Kim's work
 // Live picks come from the database (editable on the site by the creator); CREATOR_PICKS is the fallback.
+let cpAll=false;
 let CP=CREATOR_PICKS.map(g=>({ids:g.filter(x=>typeof x==='number'),titles:g.filter(x=>typeof x==='string')})),cpEdit=false,isCreator=false;
 async function loadCreator(){
   try{const ids=CP.flatMap(g=>g.ids).filter(id=>!cache[id]?.genres);
@@ -260,13 +261,15 @@ async function loadCreator(){
     const ctl=(i,key)=>cpEdit?`<div class="cpc"><button data-cm="${i}" data-d="-1" aria-label="Move rank up" ${i?'':'disabled'}>↑</button><button data-cm="${i}" data-d="1" aria-label="Move rank down" ${i<CP.length-1?'':'disabled'}>↓</button><button data-cx="${esc(key)}" aria-label="Remove">×</button></div>`:'';
     $('cp-rail').innerHTML=CP.flatMap((g,i)=>[...g.ids.map(x=>cache[x]?`<div class="cpw">${card(cache[x],'#'+(i+1)+' pick')}${ctl(i,i+':'+x)}</div>`:''),
       ...g.titles.map(x=>`<div class="cpw"><a class="card" href="https://www.webtoons.com/en/search?keyword=${encodeURIComponent(x)}" target="_blank" rel="noopener"><div class="cv" style="display:grid;place-items:center;padding:12px;text-align:center;font:400 28px/1.05 'Bebas Neue',Impact,sans-serif;background:linear-gradient(160deg,#3a1450,#12121c)">${esc(x)}</div><div class="t">${esc(x)}</div><div class="m">Find it on Webtoon</div><div class="why">#${i+1} pick</div></a>${ctl(i,i+':'+x)}</div>`)]).join('')||'<p class="empty">No picks yet.</p>';
-    $('cp-tools').innerHTML=isCreator?`<button id="cp-ed" class="${cpEdit?'p':''}" style="width:auto;padding:0 14px">${cpEdit?'Done':'Edit picks'}</button>`:'';
+    $('cp-tools').innerHTML=`<button id="cp-all" class="all">${cpAll?'Show less':'Show all'}</button>`+(isCreator?`<button id="cp-ed" class="${cpEdit?'p':''}" style="width:auto;padding:0 14px">${cpEdit?'Done':'Edit picks'}</button>`:'');
+    $('cp-rail').className=cpAll?'grid':'rail';
     $('cp-add').hidden=!cpEdit;$('cp-sec').hidden=false}catch{}
 }
 // The creator's Top 20 and Creator's picks are one list: saving one saves both.
 async function saveCP(){loadCreator();gTop=CP.flatMap(g=>g.ids).slice(0,20);if(view==='top'&&gUser)drawGTop(gUser.uid);
   try{await FB().set('creator/picks',{r:CP,t:Date.now(),uid:gUser.uid});await saveProfile()}catch{alertBox('Couldn\'t save your picks. Try again.')}}
-$('cp-sec').addEventListener('click',e=>{const b=e.target.closest('#cp-ed,[data-cm],[data-cx]');if(!b)return;e.stopPropagation();e.preventDefault();
+$('cp-sec').addEventListener('click',e=>{const b=e.target.closest('#cp-ed,#cp-all,[data-cm],[data-cx]');if(!b)return;e.stopPropagation();e.preventDefault();
+  if(b.id==='cp-all'){cpAll=!cpAll;loadCreator();return}
   if(b.id==='cp-ed'){cpEdit=!cpEdit;loadCreator();return}
   if(b.dataset.cm){const i=+b.dataset.cm,j=i+ +b.dataset.d;[CP[i],CP[j]]=[CP[j],CP[i]]}
   else{const[i,...rest]=b.dataset.cx.split(':'),v=rest.join(':'),g=CP[+i];g.ids=g.ids.filter(x=>String(x)!==v);g.titles=g.titles.filter(x=>x!==v);if(!g.ids.length&&!g.titles.length)CP.splice(+i,1)}
