@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NextPanel: find your next manhwa</title>
 <meta name="description" content="Find your next manhwa. Browse trending and top-rated manhwa by genre, get picks based on what you like, see where to read legally, and track your chapters.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#09090f"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -123,6 +123,9 @@ body.enonly .card:not(.isen){display:none}
 @media(max-width:560px){.rank li{grid-template-columns:40px 50px minmax(0,1fr);gap:10px}.rank .n{font-size:32px}.rank img{width:50px;height:72px}.rank .ctl{grid-column:1/-1;justify-content:flex-end}}
 .profile{display:flex;gap:16px;align-items:center;margin-bottom:18px;flex-wrap:wrap}.profile img{width:72px;height:72px;border-radius:50%;object-fit:cover;background:var(--s2)}
 @media(max-width:600px){.top{position:static}}
+/* phones: app-style bottom tab bar, clear of the home indicator */
+@media(max-width:700px){.arrows [data-r]{display:none}.top{backdrop-filter:none;background:var(--bg)}nav{position:fixed;left:0;right:0;bottom:0;z-index:80;justify-content:space-around;gap:0;background:var(--bg);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+  nav a{flex:1;text-align:center;padding:14px 4px;font-size:14px}body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}#tip{bottom:calc(76px + env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
