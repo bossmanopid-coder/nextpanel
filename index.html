@@ -128,6 +128,8 @@ body.enonly .card:not(.isen){display:none}
       <section id="g-sec" hidden><div class="sh"><h2 id="g-title"></h2>
         <select id="g-sort" aria-label="Sort"><option value="POPULARITY_DESC">Most popular</option><option value="SCORE_DESC">Top rated</option><option value="TRENDING_DESC">Trending</option><option value="START_DATE_DESC">Newest</option></select></div>
         <div class="grid" id="g-grid"></div><div class="more"><button id="g-more">Load more</button></div></section>
+      <section id="cp-sec" hidden><div class="sh"><h2>Creator's picks</h2><div class="arrows"><button id="cp-all">Full ranking</button></div></div>
+        <p class="sub">The manhwa NextPanel's creator rates the highest, in order</p><div class="rail" id="cp-rail"></div></section>
       <div id="rails"></div>
     </div>
   </div>
@@ -209,7 +211,12 @@ const RAILS=[
 $('genres').innerHTML=[...GENRES.map(g=>`<button data-g="${g}">${g}</button>`),...TAGS.map(t=>`<button data-t="${t}">${t}</button>`)].join('');
 $('rails').innerHTML=RAILS.map(([t,,,sub],i)=>`<section><div class="sh"><h2>${t}</h2><div class="arrows"><button data-r="${i}" data-d="-1" aria-label="Scroll left">‹</button><button data-r="${i}" data-d="1" aria-label="Scroll right">›</button></div></div><p class="sub">${sub}</p><div class="rail" id="r${i}">${skels(8)}</div></section>`).join('');
 $('rails').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=$('r'+b.dataset.r);r.scrollBy({left:b.dataset.d*r.clientWidth*.9,behavior:'smooth'})});
-async function loadDiscover(){
+const CREATOR='';// AniList username of NextPanel's creator: their Top 20 is the "Creator's picks" row
+async function loadCreator(){if(!CREATOR)return;
+  try{const d=await gql(`query($n:String){User(name:$n){${FAVQ}}}`,{n:CREATOR});const ms=keep(d.User.favourites.manga.nodes).slice(0,20);
+    if(!ms.length)return;$('cp-rail').innerHTML=ms.map((m,i)=>card(m,'#'+(i+1)+' pick')).join('');$('cp-all').onclick=()=>location.hash='u-'+encodeURIComponent(CREATOR);$('cp-sec').hidden=false}catch{}
+}
+async function loadDiscover(){loadCreator();
   try{
     const q=RAILS.map(([,s,x],i)=>`r${i}:Page(perPage:20){media(${BASE},sort:${s}${x}){${CARD}}}`).join(' ');
     const d=await gql(`{${q}}`);
