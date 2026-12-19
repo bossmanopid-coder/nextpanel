@@ -263,7 +263,9 @@ async function loadCreator(){
     $('cp-tools').innerHTML=isCreator?`<button id="cp-ed" class="${cpEdit?'p':''}" style="width:auto;padding:0 14px">${cpEdit?'Done':'Edit picks'}</button>`:'';
     $('cp-add').hidden=!cpEdit;$('cp-sec').hidden=false}catch{}
 }
-async function saveCP(){loadCreator();try{await FB().set('creator/picks',{r:CP,t:Date.now()})}catch{alertBox('Couldn\'t save your picks. Try again.')}}
+// The creator's Top 20 and Creator's picks are one list: saving one saves both.
+async function saveCP(){loadCreator();gTop=CP.flatMap(g=>g.ids).slice(0,20);if(view==='top'&&gUser)drawGTop(gUser.uid);
+  try{await FB().set('creator/picks',{r:CP,t:Date.now(),uid:gUser.uid});await saveProfile()}catch{alertBox('Couldn\'t save your picks. Try again.')}}
 $('cp-sec').addEventListener('click',e=>{const b=e.target.closest('#cp-ed,[data-cm],[data-cx]');if(!b)return;e.stopPropagation();e.preventDefault();
   if(b.id==='cp-ed'){cpEdit=!cpEdit;loadCreator();return}
   if(b.dataset.cm){const i=+b.dataset.cm,j=i+ +b.dataset.d;[CP[i],CP[j]]=[CP[j],CP[i]]}
@@ -551,13 +553,13 @@ async function drawTop(user){
 /* ---------- Google accounts (Firebase): library sync, Top 20 profile, reviews ---------- */
 let gUser=null,gTop=[];
 const FB=()=>window.npFB;
-const inTop=id=>gUser?gTop.includes(id):myFav.has(id);
+const inTop=id=>isCreator?CP.some(g=>g.ids.includes(id)):gUser?gTop.includes(id):myFav.has(id);
 function gLogin(){if(!FB()){alertBox('Sign-in is still loading. Try again in a second.');return}
   FB().signIn().catch(e=>{if(!/popup-closed|cancelled/.test(e.code||''))alertBox('Sign-in failed: '+(e.code||e.message))})}
 async function pushLib(){if(!gUser)return;try{await FB().set('libs/'+gUser.uid,{j:JSON.stringify(lib),t:Date.now()})}catch(e){console.warn('sync',e)}}
 const saveProfile=()=>FB().set('profiles/'+gUser.uid,{name:(gUser.displayName||'Reader').slice(0,60),photo:gUser.photoURL||'',top:gTop.slice(0,20),t:Date.now()});
-let cpLoaded=false;
-async function onUser(u){if(!cpLoaded){cpLoaded=true;try{const c=await FB().get('creator/picks');if(c?.r?.length){CP=c.r;if(started.discover)loadCreator()}}catch{}}
+let cpLoaded=false,cpOwner;
+async function onUser(u){if(!cpLoaded){cpLoaded=true;try{const c=await FB().get('creator/picks');cpOwner=c?.uid;if(c?.r?.length){CP=c.r;if(started.discover)loadCreator()}}catch{}}
   // only the creator's account may write creator/ (database rule), so a test write tells us who can edit
   isCreator=false;if(u)try{await FB().set('creator/ping',{t:Date.now()});isCreator=true}catch{}
   if(started.discover)loadCreator();
@@ -567,7 +569,8 @@ async function onUser(u){if(!cpLoaded){cpLoaded=true;try{const c=await FB().get(
     for(const[id,x]of Object.entries(cl))if(!lib[id]||(x.t||0)>(lib[id].t||0))lib[id]=x;
     for(const x of Object.values(lib))if(x.n)cache[x.id]??={id:x.id,title:{english:x.n},coverImage:{large:x.cover}};
     saveLib();refreshViews();
-    const p=await FB().get('profiles/'+u.uid);gTop=p?.top||[];await saveProfile();
+    if(isCreator&&cpOwner!==u.uid){cpOwner=u.uid;await saveCP()}// first creator login: publish picks so the public Top 20 matches
+    const p=await FB().get('profiles/'+u.uid);gTop=isCreator?CP.flatMap(g=>g.ids).slice(0,20):p?.top||[];await saveProfile();
     // reviews written before signing in get uploaded now
     for(const x of Object.values(lib))if(x.rev?.t&&!x.rev.up)pushReview(x.id,x.rev);
   }catch(e){console.warn('account',e)}
@@ -581,7 +584,9 @@ const VL={loved:'Loved it',ok:'It was ok',nope:'Didn\'t like it'};
 async function loadReviews(id){if(!FB())return;let rs;try{rs=await FB().reviews(+id)}catch{return}
   const sec=$('rr');if(!sec||cur?.id!==+id)return;rs.sort((a,b)=>b.t-a.t);sec.hidden=!rs.length;
   $('rr-list').innerHTML=rs.map(r=>`<div class="rv"><img alt="" src="${esc(r.photo)}" referrerpolicy="no-referrer"><div><b>${esc(r.name)}</b>${r.v?` <span class="vb">${esc(VL[r.v]||'')}</span>`:''}<p>${esc(r.text)}</p></div></div>`).join('')}
-async function gToggle(m){const i=gTop.indexOf(m.id);
+async function gToggle(m){
+  if(isCreator){const g=CP.find(g=>g.ids.includes(m.id));if(g){g.ids=g.ids.filter(x=>x!==m.id);if(!g.ids.length&&!g.titles.length)CP.splice(CP.indexOf(g),1)}else CP.push({ids:[m.id],titles:[]});return saveCP()}
+  const i=gTop.indexOf(m.id);
   if(i<0&&gTop.length>=20){alertBox('Your Top 20 is full. Remove one first.');return}
   i<0?gTop.push(m.id):gTop.splice(i,1);try{await saveProfile()}catch{alertBox('Couldn\'t save. Try again.')}}
 async function drawGTop(uid){
@@ -589,26 +594,33 @@ async function drawGTop(uid){
   let p=own?{name:gUser.displayName,photo:gUser.photoURL,top:gTop}:null;
   try{if(!p)p=await FB()?.get('profiles/'+uid)}catch{}
   if(!p){$('top-body').innerHTML=`<p class="empty">${FB()?'Couldn\'t find that ranking.':'Loading…'}</p>`;if(!FB())addEventListener('npuser',()=>route(),{once:true});return}
-  const ids=(p.top||[]).slice(0,20);let list=[];
-  if(ids.length){try{const d=await gql(`query($ids:[Int]){Page(perPage:20){media(id_in:$ids){${CARD} favourites}}}`,{ids});keep(d.Page.media);list=ids.map(i=>cache[i]).filter(m=>m?.genres)}catch{}}
-  const link=`${location.origin}${location.pathname}#p-${uid}`;
-  $('top-body').innerHTML=`<div class="profile"><img alt="" src="${esc(p.photo)}" referrerpolicy="no-referrer"><div><h2>${esc(p.name)}'s Top ${topN}</h2><div class="row-btns" style="margin-top:8px">
+  // ranks: a rank can hold several titles (like all of one author's work); the creator's ranking is Creator's picks
+  let ranks=(p.top||[]).slice(0,20).map(id=>({ids:[id],titles:[]})),cr=own&&isCreator;
+  if(cr)ranks=CP;else if(!own){try{const c=await FB().get('creator/picks');if(c?.uid===uid&&c.r?.length){ranks=c.r;cr=true}}catch{}}
+  const need=ranks.flatMap(r=>r.ids).filter(id=>!cache[id]?.genres);
+  if(need.length){try{const d=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids){${CARD}}}}`,{ids:need});keep(d.Page.media)}catch{}}
+  const shown=ranks.slice(0,topN),link=`${location.origin}${location.pathname}#p-${uid}`;
+  const ctl=(i,key)=>own?`<div class="ctl"><button data-mv="${i}" data-d="-1" aria-label="Move up" ${i?'':'disabled'}>↑</button><button data-mv="${i}" data-d="1" aria-label="Move down" ${i<ranks.length-1?'':'disabled'}>↓</button><button data-rm="${esc(key)}" aria-label="Remove">×</button></div>`:'';
+  const rows=shown.flatMap((r,i)=>[...r.ids.map(id=>cache[id]).filter(m=>m?.genres).map(m=>`<li><span class="n">${i+1}</span><img alt="" src="${esc(m.coverImage?.large)}">
+      <div><div class="tt" data-open="${m.id}">${esc(name(m))}</div><div class="m">${esc((m.genres||[]).slice(0,3).join(' · '))}${m.averageScore?` · ★ ${(m.averageScore/10).toFixed(1)}`:''}</div></div>${ctl(i,i+':'+m.id)}</li>`),
+    ...r.titles.map(t=>`<li><span class="n">${i+1}</span><span></span><div><a class="tt" href="https://www.webtoons.com/en/search?keyword=${encodeURIComponent(t)}" target="_blank" rel="noopener">${esc(t)}</a><div class="m">Find it on Webtoon</div></div>${ctl(i,i+':'+t)}</li>`)]);
+  $('top-body').innerHTML=`<div class="profile"><img alt="" src="${esc(p.photo)}" referrerpolicy="no-referrer"><div><h2>${esc(p.name)}'s Top ${topN}</h2>${cr?'<p class="note" style="margin:4px 0 0">Same list as Creator\'s picks on Discover.</p>':''}<div class="row-btns" style="margin-top:8px">
       <button data-n="10" class="${topN===10?'on':''}">Top 10</button><button data-n="20" class="${topN===20?'on':''}">Top 20</button><button id="cp">Copy share link</button>${own?'<button id="lo">Sign out</button>':''}</div></div></div>
-    ${list.length?`<ol class="rank">${list.slice(0,topN).map((m,i)=>`<li><span class="n">${i+1}</span><img alt="" src="${esc(m.coverImage?.large)}">
-      <div><div class="tt" data-open="${m.id}">${esc(name(m))}</div><div class="m">${esc((m.genres||[]).slice(0,3).join(' · '))}${m.averageScore?` · ★ ${(m.averageScore/10).toFixed(1)}`:''}</div></div>
-      ${own?`<div class="ctl"><button data-mv="${i}" data-d="-1" aria-label="Move up" ${i?'':'disabled'}>↑</button><button data-mv="${i}" data-d="1" aria-label="Move down" ${i<list.length-1?'':'disabled'}>↓</button><button data-rm="${m.id}" aria-label="Remove">×</button></div>`:''}</li>`).join('')}</ol>`
-    :`<p class="empty">${own?'Your ranking is empty. Open any manhwa and hit "Add to my Top 20", or start from a list below.':'No manhwa in this ranking yet.'}</p>
-      ${own?`<div class="row-btns">${Object.values(lib).some(x=>x.like===1)?'<button class="p" data-fill="likes">Start from my liked manhwa</button>':''}${isCreator?'<button data-fill="cp">Copy my Creator\'s picks</button>':''}</div>`:''}`}`;
+    ${rows.length?`<ol class="rank">${rows.join('')}</ol>`
+    :`<p class="empty">${own?'Your ranking is empty. Open any manhwa and hit "Add to my Top 20", or start from your likes.':'No manhwa in this ranking yet.'}</p>
+      ${own&&Object.values(lib).some(x=>x.like===1)?'<div class="row-btns"><button class="p" data-fill="likes">Start from my liked manhwa</button></div>':''}`}`;
   const tb=$('top-body');
-  tb.querySelectorAll('[data-fill]').forEach(b=>b.onclick=async()=>{gTop=(b.dataset.fill==='cp'?CP.flatMap(g=>g.ids):Object.values(lib).filter(x=>x.like===1).sort((a,c)=>(c.t||0)-(a.t||0)).map(x=>x.id)).slice(0,20);
-    drawGTop(uid);try{await saveProfile()}catch{alertBox('Couldn\'t save. Try again.')}});
+  tb.querySelectorAll('[data-fill]').forEach(b=>b.onclick=async()=>{gTop=Object.values(lib).filter(x=>x.like===1).sort((a,c)=>(c.t||0)-(a.t||0)).map(x=>x.id).slice(0,20);
+    if(cr){CP=gTop.map(id=>({ids:[id],titles:[]}));return saveCP()}drawGTop(uid);try{await saveProfile()}catch{alertBox('Couldn\'t save. Try again.')}});
   tb.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{topN=+b.dataset.n;drawGTop(uid)});
   tb.querySelector('#cp').onclick=e=>navigator.clipboard?.writeText(link).then(()=>e.target.textContent='Link copied',()=>e.target.textContent=link);
   if(own){tb.querySelector('#lo').onclick=()=>FB().signOut();
     tb.onclick=async e=>{const mv=e.target.closest('[data-mv]'),rm=e.target.closest('[data-rm]');
-      if(mv){const i=+mv.dataset.mv,j=i+ +mv.dataset.d;[gTop[i],gTop[j]]=[gTop[j],gTop[i]]}
-      else if(rm)gTop=gTop.filter(x=>x!==+rm.dataset.rm);else return;
-      drawGTop(uid);try{await saveProfile()}catch{alertBox('Couldn\'t save. Try again.')}}}
+      if(mv){const i=+mv.dataset.mv,j=i+ +mv.dataset.d;[ranks[i],ranks[j]]=[ranks[j],ranks[i]]}
+      else if(rm){const[i,...rest]=rm.dataset.rm.split(':'),v=rest.join(':'),g=ranks[+i];g.ids=g.ids.filter(x=>String(x)!==v);g.titles=g.titles.filter(x=>x!==v);if(!g.ids.length&&!g.titles.length)ranks.splice(+i,1)}
+      else return;
+      if(cr)return saveCP();// ranks is CP here
+      gTop=ranks.map(r=>r.ids[0]);drawGTop(uid);try{await saveProfile()}catch{alertBox('Couldn\'t save. Try again.')}}}
 }
 
 /* ---------- tips: footer link + one popup per browser, shown after a minute of browsing ---------- */
