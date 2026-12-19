@@ -102,6 +102,7 @@ dialog::backdrop{background:#000b}
 .ltabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .seeds{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .seeds span{background:var(--s2);border-radius:999px;padding:6px 14px;font-size:14px}
+#tip{position:fixed;right:16px;bottom:16px;z-index:90;width:min(340px,calc(100vw - 32px));background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 12px 40px #0008}#tip h3{margin:0 24px 6px 0;font-size:18px}#tip p{margin:0 0 12px;color:var(--dim);font-size:14px}#tipgo{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;background:var(--acc);color:var(--ink);font-weight:600;text-decoration:none}#tip .x{position:absolute;top:8px;right:8px;width:36px;height:36px;padding:0;border-radius:50%}.tipb{color:var(--acc);font-weight:700}
 footer{color:var(--dim);font-size:13px;text-align:center;padding:40px 16px}
 .skel{aspect-ratio:2/3;border-radius:12px;background:linear-gradient(90deg,var(--s1),var(--s2),var(--s1));background-size:200% 100%}
 @media(prefers-reduced-motion:no-preference){.skel{animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}}
@@ -165,7 +166,8 @@ body.enonly .card:not(.isen){display:none}
 </main>
 
 <dialog id="dlg" aria-label="Manhwa details"><div id="det"></div></dialog>
-<footer>Data from <a href="https://anilist.co">AniList</a>. NextPanel only links to official reading sites. Sign in with Google to sync your library.</footer>
+<footer>Data from <a href="https://anilist.co">AniList</a>. NextPanel only links to official reading sites. Sign in with Google to sync your library.<span id="tipf"></span></footer>
+<div id="tip" role="dialog" aria-label="Support NextPanel" hidden><button class="x" id="tipx" aria-label="Close">×</button><h3>Enjoying NextPanel?</h3><p>It's free, no account needed, built by one reader. A small tip keeps it running.</p><a class="btn p" id="tipgo" target="_blank" rel="noopener">♥ Support the site</a></div>
 
 <script>
 {
@@ -541,6 +543,13 @@ async function drawGTop(uid){
       else if(rm)gTop=gTop.filter(x=>x!==+rm.dataset.rm);else return;
       drawGTop(uid);try{await saveProfile()}catch{alertBox('Couldn\'t save. Try again.')}}}
 }
+
+/* ---------- tips: footer link + one popup per browser, shown after a minute of browsing ---------- */
+const TIP_URL='';// Ko-fi / Buy Me a Coffee page. Empty = tips hidden
+if(TIP_URL){$('tipgo').href=TIP_URL;$('tipf').innerHTML=` · <a class="tipb" href="${esc(TIP_URL)}" target="_blank" rel="noopener">♥ Support the site</a>`;
+  let seen;try{seen=localStorage.getItem('np-tip')}catch{}
+  if(!seen)setTimeout(()=>{$('tip').hidden=false;try{localStorage.setItem('np-tip','1')}catch{}},60000);
+  $('tipx').onclick=$('tipgo').onclick=()=>$('tip').hidden=true}
 
 addEventListener('hashchange',route);route();drawSeeds();loadMe();
 }
