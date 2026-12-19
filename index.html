@@ -373,10 +373,10 @@ $('enonly').addEventListener('change',e=>{document.body.classList.toggle('enonly
 try{if(localStorage.getItem('np-en')){$('enonly').checked=true;document.body.classList.add('enonly')}}catch{}
 
 /* ---------- accounts: AniList login (implicit grant), public Top 20 = your AniList favourite manga ---------- */
-const CLIENT_ID='';// set after registering the app at anilist.co/settings/developer
+const CLIENT_ID='60727';// AniList API client 'NextPanel' (public id; the secret is never used in the browser)
 let token='',me=null,myFav=new Set();
 try{token=localStorage.getItem('np-token')||''}catch{}
-{const t=new URLSearchParams(location.hash.slice(1)).get('access_token');
+{const t=(location.hash.match(/access_token=([^&#]+)/)||[])[1];// works whether AniList returns #access_token=… or #discover#access_token=…
   if(t){token=t;try{localStorage.setItem('np-token',t)}catch{}history.replaceState(null,'','#top')}}
 async function gqa(query,variables){// authorised call; drops a dead token
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json',Authorization:'Bearer '+token},body:JSON.stringify({query,variables})});
