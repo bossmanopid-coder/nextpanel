@@ -597,8 +597,11 @@ async function drawGTop(uid){
     ${list.length?`<ol class="rank">${list.slice(0,topN).map((m,i)=>`<li><span class="n">${i+1}</span><img alt="" src="${esc(m.coverImage?.large)}">
       <div><div class="tt" data-open="${m.id}">${esc(name(m))}</div><div class="m">${esc((m.genres||[]).slice(0,3).join(' · '))}${m.averageScore?` · ★ ${(m.averageScore/10).toFixed(1)}`:''}</div></div>
       ${own?`<div class="ctl"><button data-mv="${i}" data-d="-1" aria-label="Move up" ${i?'':'disabled'}>↑</button><button data-mv="${i}" data-d="1" aria-label="Move down" ${i<list.length-1?'':'disabled'}>↓</button><button data-rm="${m.id}" aria-label="Remove">×</button></div>`:''}</li>`).join('')}</ol>`
-    :`<p class="empty">${own?'Your ranking is empty. Open any manhwa and hit "Add to my Top 20".':'No manhwa in this ranking yet.'}</p>`}`;
+    :`<p class="empty">${own?'Your ranking is empty. Open any manhwa and hit "Add to my Top 20", or start from a list below.':'No manhwa in this ranking yet.'}</p>
+      ${own?`<div class="row-btns">${Object.values(lib).some(x=>x.like===1)?'<button class="p" data-fill="likes">Start from my liked manhwa</button>':''}${isCreator?'<button data-fill="cp">Copy my Creator\'s picks</button>':''}</div>`:''}`}`;
   const tb=$('top-body');
+  tb.querySelectorAll('[data-fill]').forEach(b=>b.onclick=async()=>{gTop=(b.dataset.fill==='cp'?CP.flatMap(g=>g.ids):Object.values(lib).filter(x=>x.like===1).sort((a,c)=>(c.t||0)-(a.t||0)).map(x=>x.id)).slice(0,20);
+    drawGTop(uid);try{await saveProfile()}catch{alertBox('Couldn\'t save. Try again.')}});
   tb.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{topN=+b.dataset.n;drawGTop(uid)});
   tb.querySelector('#cp').onclick=e=>navigator.clipboard?.writeText(link).then(()=>e.target.textContent='Link copied',()=>e.target.textContent=link);
   if(own){tb.querySelector('#lo').onclick=()=>FB().signOut();
