@@ -151,6 +151,8 @@ body.enonly .card:not(.isen){display:none}
         <div class="grid" id="g-grid"></div><div class="more"><button id="g-more">Load more</button></div></section>
       <section id="cp-sec" hidden><div class="sh"><h2>Creator's picks</h2><div class="arrows" id="cp-tools"></div></div>
         <p class="sub">Hand-ranked top 10 from the person who built NextPanel</p><div class="rail" id="cp-rail"></div></section>
+      <section id="cr-sec" hidden><div class="sh"><h2>Recommended by the creator</h2><div class="arrows"><button id="cr-all" class="all">Show all</button></div></div>
+        <p class="sub">More reads the creator vouches for, in no particular order</p><div class="rail" id="cr-rail"></div></section>
       <div id="rails"></div>
     </div>
   </div>
@@ -251,22 +253,26 @@ $('rails').addEventListener('click',e=>{const a=e.target.closest('[data-all]');i
 // Creator's picks, in order. A number is an AniList id; a group shares a rank; a plain title is one AniList doesn't list yet.
 const CREATOR_PICKS=[[154836],[119701],[100568],['Hand Jumper'],[136087],[119174,131468],[187189],[86848],[86964,100954,130229,108952,141778,98333,85174,108954,205558,102049,100002],[186608]];// #9 = all of Carnby Kim's work
 // Live picks come from the database (editable on the site by the creator); CREATOR_PICKS is the fallback.
-let cpAll=false;
+let cpAll=false,CPR=[];
 let CP=CREATOR_PICKS.map(g=>({ids:g.filter(x=>typeof x==='number'),titles:g.filter(x=>typeof x==='string')})),isCreator=false;
+const pickCards=(list,why)=>list.flatMap((g,i)=>[...g.ids.map(x=>cache[x]?`<div class="cpw">${card(cache[x],why(i))}</div>`:''),
+  ...g.titles.map(x=>`<div class="cpw"><a class="card" href="https://www.webtoons.com/en/search?keyword=${encodeURIComponent(x)}" target="_blank" rel="noopener"><div class="cv" style="display:grid;place-items:center;padding:12px;text-align:center;font:400 28px/1.05 'Bebas Neue',Impact,sans-serif;background:linear-gradient(160deg,#3a1450,#12121c)">${esc(x)}</div><div class="t">${esc(x)}</div><div class="m">Find it on Webtoon</div>${why(i)?`<div class="why">${why(i)}</div>`:''}</a></div>`)]).join('');
+async function needCards(list){const ids=list.flatMap(g=>g.ids).filter(id=>!cache[id]?.genres);
+  for(let i=0;i<ids.length;i+=50){const d=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids){${CARD}}}}`,{ids:ids.slice(i,i+50)});keep(d.Page.media)}
+  for(const [id,n] of Object.entries({154836:'The Reincarnation of the Veteran Soldier',186608:'Star Ginseng Store'}))if(cache[id]&&!cache[id].title.english)cache[id].title.english=n}// AniList has no English title for these yet
+let crAll=false;
 async function loadCreator(){
-  try{const ids=CP.flatMap(g=>g.ids).filter(id=>!cache[id]?.genres);
-    if(ids.length){const d=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids){${CARD}}}}`,{ids});keep(d.Page.media)}
-    for(const [id,n] of Object.entries({154836:'The Reincarnation of the Veteran Soldier',186608:'Star Ginseng Store'}))if(cache[id]&&!cache[id].title.english)cache[id].title.english=n;// AniList has no English title for these yet
-    $('cp-rail').innerHTML=CP.flatMap((g,i)=>[...g.ids.map(x=>cache[x]?`<div class="cpw">${card(cache[x],'#'+(i+1)+' pick')}</div>`:''),
-      ...g.titles.map(x=>`<div class="cpw"><a class="card" href="https://www.webtoons.com/en/search?keyword=${encodeURIComponent(x)}" target="_blank" rel="noopener"><div class="cv" style="display:grid;place-items:center;padding:12px;text-align:center;font:400 28px/1.05 'Bebas Neue',Impact,sans-serif;background:linear-gradient(160deg,#3a1450,#12121c)">${esc(x)}</div><div class="t">${esc(x)}</div><div class="m">Find it on Webtoon</div><div class="why">#${i+1} pick</div></a></div>`)]).join('')||'<p class="empty">No picks yet.</p>';
+  try{await needCards([...CP,...CPR]);
+    $('cp-rail').innerHTML=pickCards(CP,i=>'#'+(i+1)+' pick')||'<p class="empty">No picks yet.</p>';
     $('cp-tools').innerHTML=`<button id="cp-all" class="all">${cpAll?'Show less':'Show all'}</button>`+(isCreator?`<button class="all" onclick="location.hash='top'">Edit in my Top 20</button>`:'');
-    $('cp-rail').className=cpAll?'grid':'rail';
-    $('cp-sec').hidden=false}catch{}
+    $('cp-rail').className=cpAll?'grid':'rail';$('cp-sec').hidden=false;
+    $('cr-rail').innerHTML=pickCards(CPR,()=>'');$('cr-rail').className=crAll?'grid':'rail';$('cr-all').textContent=crAll?'Show less':'Show all';$('cr-sec').hidden=!CPR.length}catch{}
 }
-// The creator's Top 20 and Creator's picks are one list: saving one saves both.
+// The creator's ranking = Creator's picks (CP); CPR = unranked recommendations. Saving one place updates everywhere.
 async function saveCP(){loadCreator();gTop=CP.flatMap(g=>g.ids).slice(0,20);if(view==='top'&&gUser)drawGTop(gUser.uid);
-  try{await FB().set('creator/picks',{r:CP,t:Date.now(),uid:gUser.uid});await saveProfile()}catch{alertBox('Couldn\'t save your picks. Try again.')}}
+  try{await FB().set('creator/picks',{r:CP,rec:CPR,t:Date.now(),uid:gUser.uid});await saveProfile()}catch{alertBox('Couldn\'t save your picks. Try again.')}}
 $('cp-sec').addEventListener('click',e=>{if(e.target.id==='cp-all'){cpAll=!cpAll;loadCreator()}});
+$('cr-all').onclick=()=>{crAll=!crAll;loadCreator()};
 async function loadDiscover(){loadCreator();
   try{
     const q=RAILS.map(([,s,x],i)=>`r${i}:Page(perPage:20){media(${BASE},sort:${s}${x}){${CARD}}}`).join(' ');
@@ -554,7 +560,7 @@ function gLogin(){if(!FB()){alertBox('Sign-in is still loading. Try again in a s
 async function pushLib(){if(!gUser)return;try{await FB().set('libs/'+gUser.uid,{j:JSON.stringify(lib),t:Date.now()})}catch(e){console.warn('sync',e)}}
 const saveProfile=()=>FB().set('profiles/'+gUser.uid,{name:(gUser.displayName||'Reader').slice(0,60),photo:gUser.photoURL||'',top:gTop.slice(0,20),t:Date.now()});
 let cpLoaded=false,cpOwner;
-async function onUser(u){if(!cpLoaded){cpLoaded=true;try{const c=await FB().get('creator/picks');cpOwner=c?.uid;if(c?.r?.length){CP=c.r;if(started.discover)loadCreator()}}catch{}}
+async function onUser(u){if(!cpLoaded){cpLoaded=true;try{const c=await FB().get('creator/picks');cpOwner=c?.uid;if(c?.r?.length){CP=c.r;CPR=c.rec||[];if(!c.rec&&CP.length>10){CPR=CP.splice(10);cpOwner=null}if(started.discover)loadCreator()}}catch{}}
   // only the creator's account may write creator/ (database rule), so a test write tells us who can edit
   isCreator=false;if(u)try{await FB().set('creator/ping',{t:Date.now()});isCreator=true}catch{}
   if(started.discover)loadCreator();
@@ -591,28 +597,33 @@ async function drawGTop(uid){
   if(!p){$('top-body').innerHTML=`<p class="empty">${FB()?'Couldn\'t find that ranking.':'Loading…'}</p>`;if(!FB())addEventListener('npuser',()=>route(),{once:true});return}
   // ranks: a rank can hold several titles (like all of one author's work); the creator's ranking is Creator's picks
   let ranks=(p.top||[]).slice(0,20).map(id=>({ids:[id],titles:[]})),cr=own&&isCreator;
-  if(cr)ranks=CP;else if(!own){try{const c=await FB().get('creator/picks');if(c?.uid===uid&&c.r?.length){ranks=c.r;cr=true}}catch{}}
-  const need=ranks.flatMap(r=>r.ids).filter(id=>!cache[id]?.genres);
-  if(need.length){try{const d=await gql(`query($ids:[Int]){Page(perPage:50){media(id_in:$ids){${CARD}}}}`,{ids:need});keep(d.Page.media)}catch{}}
+  let recs=[];
+  if(cr){ranks=CP;recs=CPR}else if(!own){try{const c=await FB().get('creator/picks');if(c?.uid===uid&&c.r?.length){ranks=c.rec?c.r:c.r.slice(0,10);recs=c.rec||c.r.slice(10);cr=true}}catch{}}
+  try{await needCards([...ranks,...recs])}catch{}
   const shown=ranks.slice(0,topN),link=`${location.origin}${location.pathname}#p-${uid}`;
   const ctl=(i,key)=>own?`<div class="ctl"><button data-mv="${i}" data-d="-1" aria-label="Move up" ${i?'':'disabled'}>↑</button><button data-mv="${i}" data-d="1" aria-label="Move down" ${i<ranks.length-1?'':'disabled'}>↓</button><button data-rm="${esc(key)}" aria-label="Remove">×</button></div>`:'';
   const rows=shown.flatMap((r,i)=>[...r.ids.map(id=>cache[id]).filter(m=>m?.genres).map(m=>`<li><span class="n">${i+1}</span><img alt="" src="${esc(m.coverImage?.large)}">
       <div><div class="tt" data-open="${m.id}">${esc(name(m))}</div><div class="m">${esc((m.genres||[]).slice(0,3).join(' · '))}${m.averageScore?` · ★ ${(m.averageScore/10).toFixed(1)}`:''}</div></div>${ctl(i,i+':'+m.id)}</li>`),
     ...r.titles.map(t=>`<li><span class="n">${i+1}</span><span></span><div><a class="tt" href="https://www.webtoons.com/en/search?keyword=${encodeURIComponent(t)}" target="_blank" rel="noopener">${esc(t)}</a><div class="m">Find it on Webtoon</div></div>${ctl(i,i+':'+t)}</li>`)]);
   $('top-body').innerHTML=`<div class="profile"><img alt="" src="${esc(p.photo)}" referrerpolicy="no-referrer"><div><h2>${esc(p.name)}'s ${topN===999?'full ranking':'Top '+topN}</h2>${cr?`<p class="note" style="margin:4px 0 0">${own?'Edits here update Creator\'s picks on Discover.':'Same list as Creator\'s picks on Discover.'}</p>`:''}<div class="row-btns" style="margin-top:8px">
-      <button data-n="10" class="${topN===10?'on':''}">Top 10</button><button data-n="20" class="${topN===20?'on':''}">Top 20</button>${cr?`<button data-n="999" class="${topN===999?'on':''}">All ${ranks.length}</button>`:''}<button id="cp">Copy share link</button>${own?'<button id="lo">Sign out</button>':''}</div></div></div>
-    ${own&&cr?'<div class="find" style="margin:0 0 12px;max-width:420px"><input id="tp-q" type="search" placeholder="Add a manhwa to your ranking…" aria-label="Add a manhwa to your ranking" autocomplete="off"><div id="tp-hits" class="hitsbox"></div></div>':''}
+      <button data-n="10" class="${topN===10?'on':''}">Top 10</button><button data-n="20" class="${topN===20?'on':''}">Top 20</button>${ranks.length>20?`<button data-n="999" class="${topN===999?'on':''}">All ${ranks.length}</button>`:''}<button id="cp">Copy share link</button>${own?'<button id="lo">Sign out</button>':''}</div></div></div>
+    ${own&&cr?'<div class="find" style="margin:0 0 12px;max-width:420px"><input id="tp-q" type="search" placeholder="Add a manhwa to your recommendations…" aria-label="Add a manhwa to your recommendations" autocomplete="off"><div id="tp-hits" class="hitsbox"></div></div>':''}
     ${rows.length?`<ol class="rank">${rows.join('')}</ol>`
     :`<p class="empty">${own?'Your ranking is empty. Open any manhwa and hit "Add to my Top 20", or start from your likes.':'No manhwa in this ranking yet.'}</p>
-      ${own&&Object.values(lib).some(x=>x.like===1)?'<div class="row-btns"><button class="p" data-fill="likes">Start from my liked manhwa</button></div>':''}`}`;
+      ${own&&Object.values(lib).some(x=>x.like===1)?'<div class="row-btns"><button class="p" data-fill="likes">Start from my liked manhwa</button></div>':''}`}
+    ${recs.length?`<section><div class="sh"><h2>Also recommended</h2></div><p class="sub">Not ranked, just worth reading${own?'. Hit "Rank it" to move one into your ranking.':''}</p><ul class="rank">${recs.flatMap((g,j)=>[...g.ids.map(id=>cache[id]).filter(m=>m?.genres).map(m=>[m.id,`<img alt="" src="${esc(m.coverImage?.large)}"><div><div class="tt" data-open="${m.id}">${esc(name(m))}</div><div class="m">${esc((m.genres||[]).slice(0,3).join(' · '))}${m.averageScore?` · ★ ${(m.averageScore/10).toFixed(1)}`:''}</div></div>`]),
+      ...g.titles.map(t=>[t,`<span></span><div><a class="tt" href="https://www.webtoons.com/en/search?keyword=${encodeURIComponent(t)}" target="_blank" rel="noopener">${esc(t)}</a><div class="m">Find it on Webtoon</div></div>`])].map(([k,h])=>`<li><span class="n">·</span>${h}${own?`<div class="ctl"><button data-up="${j}" style="width:auto;padding:0 10px">Rank it</button><button data-rr="${esc(j+':'+k)}" aria-label="Remove">×</button></div>`:''}</li>`)).join('')}</ul></section>`:''}`;
   const tb=$('top-body');
   tb.querySelectorAll('[data-fill]').forEach(b=>b.onclick=async()=>{gTop=Object.values(lib).filter(x=>x.like===1).sort((a,c)=>(c.t||0)-(a.t||0)).map(x=>x.id).slice(0,20);
     if(cr){CP=gTop.map(id=>({ids:[id],titles:[]}));return saveCP()}drawGTop(uid);try{await saveProfile()}catch{alertBox('Couldn\'t save. Try again.')}});
   tb.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{topN=+b.dataset.n;drawGTop(uid)});
-  if(own&&cr)searchBox($('tp-q'),$('tp-hits'),m=>{if(!CP.some(g=>g.ids.includes(m.id))){CP.push({ids:[m.id],titles:[]});saveCP()}});
+  if(own&&cr)searchBox($('tp-q'),$('tp-hits'),m=>{if(![...CP,...CPR].some(g=>g.ids.includes(m.id))){CPR.push({ids:[m.id],titles:[]});saveCP()}});
   tb.querySelector('#cp').onclick=e=>navigator.clipboard?.writeText(link).then(()=>e.target.textContent='Link copied',()=>e.target.textContent=link);
   if(own){tb.querySelector('#lo').onclick=()=>FB().signOut();
     tb.onclick=async e=>{const mv=e.target.closest('[data-mv]'),rm=e.target.closest('[data-rm]');
+      const up=e.target.closest('[data-up]'),rr=e.target.closest('[data-rr]');
+      if(up){CP.push(...CPR.splice(+up.dataset.up,1));return saveCP()}
+      if(rr){const[j,...rest]=rr.dataset.rr.split(':'),v=rest.join(':'),g=CPR[+j];g.ids=g.ids.filter(x=>String(x)!==v);g.titles=g.titles.filter(x=>x!==v);if(!g.ids.length&&!g.titles.length)CPR.splice(+j,1);return saveCP()}
       if(mv){const i=+mv.dataset.mv,j=i+ +mv.dataset.d;[ranks[i],ranks[j]]=[ranks[j],ranks[i]]}
       else if(rm){const[i,...rest]=rm.dataset.rm.split(':'),v=rest.join(':'),g=ranks[+i];g.ids=g.ids.filter(x=>String(x)!==v);g.titles=g.titles.filter(x=>x!==v);if(!g.ids.length&&!g.titles.length)ranks.splice(+i,1)}
       else return;
